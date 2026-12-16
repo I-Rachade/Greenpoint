@@ -3,6 +3,14 @@ import type { Dictionary } from "./fr";
 export const en: Dictionary = {
   appName: "poinderecharge",
   tagline: "Find the nearest charging station in Lomé",
+  stationsApp: {
+    name: "poinderecharge Stations",
+    staffOnlyTitle: "This app is for station staff",
+    staffOnlyText: "This account is not linked to any station. To find a station or charge, use the poinderecharge app. If you work at a station, ask its operator to invite you.",
+    signInText: "Your station's swaps, charges and counter, even without network.",
+    otherAccount: "Sign in with another account",
+    signInTitle: "Sign in with your station account",
+  },
   nav: {
     map: "Map",
     reservations: "Reservations",

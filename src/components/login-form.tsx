@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Fragment, useEffect, useState, type FormEvent } from "react";
 import { BackendError, HOSTED_DEMO } from "@/lib/backend";
 import { ADMIN_HOME } from "@/lib/config";
+import { STATIONS_APP } from "@/lib/variant";
+import { stationsAppHome } from "./stations-app-gate";
 import { useErrorMessage } from "@/lib/hooks";
 import { LEGAL_PATHS } from "@/lib/legal/content";
 import { safeNextPath } from "@/lib/next-path";
@@ -27,7 +29,8 @@ import type { MerchantShopInput } from "@shared/merchants";
 import { EMPTY_SHOP, ShopFields, useShopProblem } from "./merchants/shop-fields";
 
 // On the public site the demo only offers the customer view (anyone could otherwise "log in" as admin).
-const DEMO_ROLES: UserRole[] = HOSTED_DEMO ? ["customer"] : ["customer", "operator", "fleet_manager", "driver", "merchant", "admin"];
+// The stations app (src/lib/variant.ts) only offers the station staff and the admin.
+const DEMO_ROLES: UserRole[] = HOSTED_DEMO ? ["customer"] : STATIONS_APP ? ["operator", "admin"] : ["customer", "operator", "fleet_manager", "driver", "merchant", "admin"];
 
 /**
  * "pin": everyday login with phone number or e-mail address, and PIN.
@@ -70,7 +73,7 @@ export function LoginForm({ fleet = false, merchant = false, startSignup = false
   const [code, setCode] = useState("");
   const [pin, setPin] = useState("");
   const [pinConfirm, setPinConfirm] = useState("");
-  const [demoRole, setDemoRole] = useState<UserRole>("customer");
+  const [demoRole, setDemoRole] = useState<UserRole>(DEMO_ROLES[0]);
   /** New accounts must accept the terms and the privacy policy before the SMS code is sent. */
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -138,7 +141,10 @@ export function LoginForm({ fleet = false, merchant = false, startSignup = false
     // from the address bar because the page is static.
     const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
     router.push(
-      profile.role === "admin"
+      // The stations app opens on the station screens, for admins too (its gate checks the rest).
+      STATIONS_APP
+        ? stationsAppHome(profile)
+        : profile.role === "admin"
         ? ADMIN_HOME
         : // Signed in without network: straight to the station screens, the ones that work offline.
           runsOperator(profile) && !isOffline()
@@ -363,7 +369,9 @@ export function LoginForm({ fleet = false, merchant = false, startSignup = false
                 ? t.merchant.registerTitle
                 : mode === "reset"
                   ? t.login.resetTitle
-                  : t.ui.auth.welcome}
+                  : STATIONS_APP
+                    ? t.stationsApp.signInTitle
+                    : t.ui.auth.welcome}
         </h1>
         <p className="max-w-xs text-sm text-white/75">
           {codeSentTo
@@ -373,7 +381,9 @@ export function LoginForm({ fleet = false, merchant = false, startSignup = false
               : merchant
                 ? t.merchant.registerIntro
                 : mode === "pin"
-                ? t.ui.auth.welcomeText
+                ? STATIONS_APP
+                  ? t.stationsApp.signInText
+                  : t.ui.auth.welcomeText
                 : t.login.codeIntro}
         </p>
       </div>
@@ -406,12 +416,17 @@ export function LoginForm({ fleet = false, merchant = false, startSignup = false
             <button type="submit" className={button} disabled={busy || pin.length < PIN_LENGTH || (loginCaptcha && !!captchaKey && !captcha)}>
               {t.login.signIn}
             </button>
-            <Link href="/flotte/inscription" className={`${link} flex min-h-11 items-center justify-center text-center`}>
-              {t.fleet.registerLink}
-            </Link>
-            <Link href="/marchand/inscription" className={`${link} flex min-h-11 items-center justify-center text-center`}>
-              {t.merchant.registerLink}
-            </Link>
+            {/* Fleets and shops sign up in the full app, not in the stations app. */}
+            {!STATIONS_APP && (
+              <>
+                <Link href="/flotte/inscription" className={`${link} flex min-h-11 items-center justify-center text-center`}>
+                  {t.fleet.registerLink}
+                </Link>
+                <Link href="/marchand/inscription" className={`${link} flex min-h-11 items-center justify-center text-center`}>
+                  {t.merchant.registerLink}
+                </Link>
+              </>
+            )}
           </form>
         ) : !codeSentTo ? (
           <form onSubmit={sendCode} className="space-y-4">

@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 import { useOnboarding } from "@/lib/prefs";
+import { STATIONS_APP } from "@/lib/variant";
 import { isStationStaff } from "@shared/operators";
 import { useApp } from "./app-provider";
 import { useI18n } from "./i18n-provider";
@@ -29,7 +30,7 @@ export function Onboarding() {
   const slides = t.ui.onboarding.slides;
 
   // Station staff open the app on their station: the riders' introduction is not for them.
-  if (!show || skipsIntro(pathname) || isStationStaff(profile)) return null;
+  if (STATIONS_APP || !show || skipsIntro(pathname) || isStationStaff(profile)) return null;
 
   const last = index === slides.length - 1;
   const goTo = (i: number) => {

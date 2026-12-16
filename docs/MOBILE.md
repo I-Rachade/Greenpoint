@@ -70,6 +70,25 @@ NEXT_PUBLIC_BACKEND=cloudflare NEXT_PUBLIC_API_URL=https://app.poinderecharge.co
 - Die App muss vorher in App Store Connect angelegt sein (Bundle-ID `com.poinderecharge.app`), sonst schlägt der Upload fehl.
 - iPhone-Screenshots (1320 × 2868): `node scripts/store-screenshots.mjs <url> <ordner> fr ios`, der Workflow *Store screenshots* legt sie im Release `app-store-assets` ab.
 
+## Zweite App: poinderecharge Stations (Personal der Stationen)
+
+Aus demselben Code entsteht eine zweite App nur für das Personal der Stationen: `APP_VARIANT=stations`.
+
+| | volle App | Stations-App |
+|---|---|---|
+| App-ID | `com.poinderecharge.app` | `com.poinderecharge.stations` (installiert sich neben der vollen App) |
+| Name auf dem Handy | poinderecharge | poinderecharge Stations |
+| Inhalt | alles | nur Ma station (`/operator/*`), Mes stations (`/exploitant`), Points (`/proprietaire`), Scanner, Konto, Einstellungen, Hinweise, Rechtstexte |
+
+- Anmeldung ist Pflicht. Konten ohne Station (Kunden, Fahrer, Flotten, Läden) sehen einen Hinweis, die volle App zu nutzen. Jede andere Seite (Karte, Colis, Share …) führt auf die Station zurück (`src/components/stations-app-gate.tsx`).
+- Ohne Netz läuft sie wie das Personal in der vollen App: Anmeldung ohne Netz, gespeicherte Stationsdaten und Warteschlange der Échanges (`src/lib/offline/`). Die Seiten liegen in der App selbst.
+- Gleiche Konten, gleiche API, gleiche Daten wie die volle App.
+- Noch ohne Push: `google-services.json` kennt nur `com.poinderecharge.app`. Für Push die zweite App in Firebase anlegen und die neue Datei einchecken.
+- Test-APK: https://github.com/I-Rachade/Greenpoint/releases/download/android-test/poinderecharge-stations-test.apk (Workflow *Android*, Matrix `stations`). Für Google Play eine zweite App in der Play Console anlegen; der Upload-Schlüssel kann derselbe sein.
+- iOS: noch nicht; braucht eine zweite Bundle-ID und ein eigenes Target in Xcode.
+
+Lokal: `APP_VARIANT=stations npm run dev` (Demo) oder `APP_VARIANT=stations npm run android:sync`.
+
 ## Noch offen
 
 - Push-Benachrichtigungen (Firebase, D1-Tabelle für Geräte-Tokens, Versand aus dem Worker)

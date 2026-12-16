@@ -10,6 +10,7 @@ import { Onboarding } from "@/components/onboarding";
 import { PromoPopup } from "@/components/promo-popup";
 import { ResumeGuard } from "@/components/resume-guard";
 import { Splash } from "@/components/splash";
+import { StationsAppGate } from "@/components/stations-app-gate";
 import { THEME_BOOT_SCRIPT, ThemeController } from "@/components/theme-controller";
 import { ToastProvider } from "@/components/ui";
 import "./globals.css";
@@ -73,7 +74,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <ResumeGuard />
               <Header />
               <FleetInviteBanner />
-              <main className="flex min-h-0 flex-1 flex-col">{children}</main>
+              <main className="flex min-h-0 flex-1 flex-col">
+                <StationsAppGate>{children}</StationsAppGate>
+              </main>
               <BottomNav />
               <PromoPopup />
               <Onboarding />

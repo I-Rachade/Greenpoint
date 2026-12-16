@@ -10,6 +10,7 @@ import { useAlerts } from "./use-alerts";
 import { isReadOnlyOwner, isStationStaff } from "@shared/operators";
 import { isDriverAccount } from "@shared/drivers";
 import { isMerchantAccount } from "@shared/merchants";
+import { STATIONS_APP } from "@/lib/variant";
 
 /** Screens without the tab bar: sign-in, and the staff and admin tools. */
 const HIDDEN_PREFIXES = ["/login", "/admin", "/operator"];
@@ -33,7 +34,7 @@ export function BottomNav() {
   // A read-only operator account (migration 0070): My stations and its account only.
   const viewer = isReadOnlyOwner(profile);
   const customer = !staff && !driver && !fleet && !merchant && !viewer;
-  const hidden = (staff ? STAFF_HIDDEN_PREFIXES : HIDDEN_PREFIXES).some((p) => pathname.startsWith(p));
+  const hidden = (STATIONS_APP && !profile) || (staff ? STAFF_HIDDEN_PREFIXES : HIDDEN_PREFIXES).some((p) => pathname.startsWith(p));
 
   useEffect(() => {
     document.body.classList.toggle("has-tabs", !hidden);
@@ -54,7 +55,8 @@ export function BottomNav() {
       active: pathname === "/operator" || (staff && pathname.startsWith("/operator/") && !pathname.startsWith("/operator/activite")),
       show: staff,
     },
-    { href: "/", label: t.ui.tabs.map, icon: MapIcon, active: pathname === "/", show: !viewer },
+    // The stations app (src/lib/variant.ts) has no map: only the station screens.
+    { href: "/", label: t.ui.tabs.map, icon: MapIcon, active: pathname === "/", show: !viewer && !STATIONS_APP },
     { href: "/exploitant", label: t.nav.owner, icon: StoreIcon, active: pathname.startsWith("/exploitant"), show: viewer },
     { href: "/stations", label: t.ui.tabs.stations, icon: ListIcon, active: pathname.startsWith("/stations") || pathname.startsWith("/station"), show: !staff && !viewer && !features.lite && !features.share },
     { href: "/share", label: t.ui.tabs.share, icon: ScooterIcon, active: pathname.startsWith("/share"), show: features.share && customer },
