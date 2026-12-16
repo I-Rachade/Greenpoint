@@ -33,12 +33,22 @@ export function HistoryView({
   readOnly?: boolean;
 }) {
   const { t } = useI18n();
+  const { profile } = useApp();
+  // Bumped after an import, so the swap list loads again.
+  const [imported, setImported] = useState(0);
   if (!stationId) return <EmptyState text={t.owner.history.pickStation} />;
+  const canImport = !readOnly && profile?.role === "admin";
   return (
     <div className="space-y-4">
       <Incidents stationId={stationId} readOnly={readOnly} />
-      <SwapSheetExport key={stationId} stationId={stationId} stationName={stationName} pickDates />
-      <Swaps stationId={stationId} days={days} readOnly={readOnly} staff={staff} />
+      <SwapSheetExport
+        key={stationId}
+        stationId={stationId}
+        stationName={stationName}
+        pickDates
+        importer={canImport ? { staff, onImported: () => setImported((n) => n + 1) } : undefined}
+      />
+      <Swaps key={`${stationId}:${imported}`} stationId={stationId} days={days} readOnly={readOnly} staff={staff} />
       <CounterHistory stationId={stationId} days={days} />
     </div>
   );

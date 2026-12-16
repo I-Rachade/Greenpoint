@@ -9,6 +9,8 @@ import { swapSheet, swapSheetRows, type SwapSheet, type SwapSheetLabels } from "
 import { useApp } from "../app-provider";
 import { useI18n } from "../i18n-provider";
 import { Button, Input } from "../ui";
+import type { OperatorPerson } from "@shared/operators";
+import { SwapSheetImport } from "./swap-sheet-import";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -45,8 +47,19 @@ p { margin: 6px 0 0; font-size: 10px; }
 /**
  * Exports a station's swaps as the swap sheet: pick the days (owners and admins; staff get
  * today's own swaps), then a CSV for a spreadsheet or the printable sheet (print or PDF).
+ * With `importer` (admins), a sheet in Excel or CSV can also be read back into the history.
  */
-export function SwapSheetExport({ stationId, stationName, pickDates }: { stationId: string; stationName: string; pickDates: boolean }) {
+export function SwapSheetExport({
+  stationId,
+  stationName,
+  pickDates,
+  importer,
+}: {
+  stationId: string;
+  stationName: string;
+  pickDates: boolean;
+  importer?: { staff: OperatorPerson[]; onImported: () => void };
+}) {
   const { t, locale } = useI18n();
   const { backend } = useApp();
   const errorMessage = useErrorMessage();
@@ -99,7 +112,7 @@ export function SwapSheetExport({ stationId, stationName, pickDates }: { station
 
   return (
     <div className="space-y-3 rounded-2xl border border-gp-border bg-gp-surface p-4">
-      <p className="font-semibold">{x.title}</p>
+      <p className="font-semibold">{importer ? x.titleWithImport : x.title}</p>
       {pickDates ? (
         <div className="flex flex-wrap gap-3">
           <label className="space-y-1 text-sm">
@@ -126,6 +139,11 @@ export function SwapSheetExport({ stationId, stationName, pickDates }: { station
         <p role="status" className="text-sm text-gp-muted">
           {message}
         </p>
+      )}
+      {importer && (
+        <div className="space-y-2 border-t border-gp-border pt-3">
+          <SwapSheetImport stationId={stationId} staff={importer.staff} defaultDay={from} onImported={importer.onImported} />
+        </div>
       )}
     </div>
   );
