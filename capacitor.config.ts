@@ -2,9 +2,13 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 // Mobile app (Android and iOS): wraps the static export in `out/`.
 // See docs/MOBILE.md.
+// APP_VARIANT=stations builds the second app, for charging stations only (src/lib/variant.ts):
+// its own id, so it installs next to the full app and has its own store entry.
+const stationsApp = process.env.APP_VARIANT === "stations";
+
 const config: CapacitorConfig = {
-  appId: "com.poinderecharge.app",
-  appName: "poinderecharge",
+  appId: stationsApp ? "com.poinderecharge.stations" : "com.poinderecharge.app",
+  appName: stationsApp ? "poinderecharge Stations" : "poinderecharge",
   webDir: "out",
   android: {
     // The app ships its own files; only Supabase and map tiles come from the network.

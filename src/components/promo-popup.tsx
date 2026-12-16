@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useApp } from "./app-provider";
 import { useI18n } from "./i18n-provider";
 import { useOnboarding } from "@/lib/prefs";
+import { STATIONS_APP } from "@/lib/variant";
 import { safeImage, safeLink, type Promotion } from "@shared/promo";
 
 /** The ad shows on the map only; other pages are never interrupted. */
@@ -94,7 +95,7 @@ export function PromoPopup() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [introShowing] = useOnboarding();
   // Never on top of the first-launch introduction.
-  const onMap = pathname === MAP_PATH && introShowing === false;
+  const onMap = !STATIONS_APP && pathname === MAP_PATH && introShowing === false;
 
   useEffect(() => {
     if (!onMap) return;

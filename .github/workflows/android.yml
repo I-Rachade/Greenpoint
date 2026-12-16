@@ -9,6 +9,16 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Two apps from the same code (docs/MOBILE.md): the full poinderecharge app and
+    # poinderecharge Stations, the app for station staff only (APP_VARIANT=stations).
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: full
+            apk: poinderecharge
+          - variant: stations
+            apk: poinderecharge-stations
     permissions:
       contents: write # publish the test APK as a release download
     env:
@@ -16,7 +26,9 @@ jobs:
       NEXT_PUBLIC_BACKEND: cloudflare
       NEXT_PUBLIC_API_URL: https://app.poinderecharge.com
       # android/app/google-services.json is committed, so the app may register for push.
-      NEXT_PUBLIC_PUSH: "1"
+      # The Firebase file only knows the full app: the stations app has no push yet.
+      NEXT_PUBLIC_PUSH: ${{ matrix.variant == 'full' && '1' || '' }}
+      APP_VARIANT: ${{ matrix.variant }}
       ANDROID_VERSION_CODE: ${{ github.run_number }}
       ANDROID_VERSION_NAME: 2.0.${{ github.run_number }}
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
@@ -40,11 +52,12 @@ jobs:
         run: ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: poinderecharge-debug-apk
+          name: ${{ matrix.apk }}-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
       # Same APK as a direct link for phones (no zip, no GitHub login):
       # https://github.com/I-Rachade/Greenpoint/releases/download/android-test/poinderecharge-test.apk
+      # https://github.com/I-Rachade/Greenpoint/releases/download/android-test/poinderecharge-stations-test.apk
       # Only from main or a manual run, never from a pull request: testers always get a reviewed build.
       - name: Publish test APK
         if: github.event_name != 'pull_request'
@@ -52,14 +65,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NOTES: Neueste Test-Version der Android-App, verbunden mit app.poinderecharge.com. Wird bei jedem Build ersetzt.
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/poinderecharge-test.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/${{ matrix.apk }}-test.apk"
           if ! gh release view android-test --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create android-test --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
-              --title "Android Test-APK" --notes "$NOTES"
+              --title "Android Test-APK" --notes "$NOTES" || true  # the other app's job may create it at the same time
           else
             gh release edit android-test --repo "$GITHUB_REPOSITORY" --notes "$NOTES"
           fi
-          gh release upload android-test "$RUNNER_TEMP/poinderecharge-test.apk" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload android-test "$RUNNER_TEMP/${{ matrix.apk }}-test.apk" --repo "$GITHUB_REPOSITORY" --clobber
 
       # Signed bundle for Google Play, only once the upload key is stored as GitHub secrets.
       - name: Build signed app bundle
@@ -81,7 +94,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ hashFiles('android/app/build/outputs/bundle/release/app-release.aab') != '' }}
         with:
-          name: poinderecharge-release-aab
+          name: ${{ matrix.apk }}-release-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
       # The same bundle in a draft release, visible only to repository members:
       # Releases > "Google Play Upload" > poinderecharge-<version>.aab, then upload it in the Play Console.
@@ -90,10 +103,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          AAB="$RUNNER_TEMP/poinderecharge-$ANDROID_VERSION_NAME.aab"
+          AAB="$RUNNER_TEMP/${{ matrix.apk }}-$ANDROID_VERSION_NAME.aab"
           cp android/app/build/outputs/bundle/release/app-release.aab "$AAB"
           if ! gh release view play-upload --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create play-upload --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
-              --title "Google Play Upload" --notes "Signiertes App Bundle für die Play Console (nur für Mitglieder sichtbar)."
+              --title "Google Play Upload" --notes "Signiertes App Bundle für die Play Console (nur für Mitglieder sichtbar)." || true
           fi
           gh release upload play-upload "$AAB" --repo "$GITHUB_REPOSITORY" --clobber

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { STATIONS_APP } from "@/lib/variant";
+import { allowedInStationsApp } from "./stations-app-gate";
 import { useEffect, useRef, useState } from "react";
 import { DEMO_CODE, HOSTED_DEMO } from "@/lib/backend";
 import { format } from "@/lib/i18n/format";
@@ -55,7 +57,8 @@ export function Header() {
     { href: ADMIN_HOME, label: t.nav.admin, show: profile?.role === "admin", tier: 1 },
   ];
 
-  const shown = links.filter((l) => l.show);
+  // The stations app (src/lib/variant.ts) keeps only the station pages and the account (tablets show this bar).
+  const shown = links.filter((l) => l.show && (!STATIONS_APP || allowedInStationsApp(l.href)));
   const active = (href: string) =>
     pathname === href || (href === "/admin" && pathname.startsWith("/admin/")) || (href === "/operator" && pathname.startsWith("/operator/"));
 
@@ -80,7 +83,7 @@ export function Header() {
         <Link href="/" className="flex items-center gap-2 font-semibold text-gp-green-dark dark:text-gp-green">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-mini.svg" alt="" width={28} height={28} className="h-7 w-7" />
-          {t.appName}
+          {STATIONS_APP ? t.stationsApp.name : t.appName}
         </Link>
         <span className="flex-1 md:hidden" />
         {/* On phones the tab bar at the bottom replaces these links. */}

@@ -2,6 +2,14 @@
 export const fr = {
   appName: "poinderecharge",
   tagline: "Trouvez la station de recharge la plus proche à Lomé",
+  stationsApp: {
+    name: "poinderecharge Stations",
+    staffOnlyTitle: "App réservée au personnel des stations",
+    staffOnlyText: "Ce compte n'est lié à aucune station. Pour trouver une station ou recharger, utilisez l'app poinderecharge. Si vous travaillez dans une station, demandez à l'exploitant de vous inviter.",
+    signInText: "Échanges, recharges et compteur de votre station, même sans réseau.",
+    otherAccount: "Se connecter avec un autre compte",
+    signInTitle: "Connectez-vous avec le compte de votre station",
+  },
   nav: {
     map: "Carte",
     reservations: "Réservations",

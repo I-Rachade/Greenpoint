@@ -37,6 +37,8 @@ const nextConfig: NextConfig = {
     // Shown in Settings.
     NEXT_PUBLIC_APP_VERSION: version,
     NEXT_PUBLIC_BUILD_ID: process.env.GP_BUILD_ID,
+    // "stations" builds the separate charging-stations app (src/lib/variant.ts), anything else the full app.
+    NEXT_PUBLIC_APP_VARIANT: process.env.APP_VARIANT === "stations" ? "stations" : "full",
   },
   turbopack: {
     rules: {

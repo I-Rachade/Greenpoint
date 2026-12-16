@@ -4,6 +4,7 @@ import { MyCode } from "./charging/charging";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import type { CodeChannel } from "@/lib/backend/backend";
+import { STATIONS_APP } from "@/lib/variant";
 import { ADMIN_HOME, CONTACT_EMAIL } from "@/lib/config";
 import { normalizeEmail } from "@shared/contact";
 import { useErrorMessage, useLiveQuery } from "@/lib/hooks";
@@ -98,7 +99,8 @@ export function AccountPanel() {
           </section>
 
           {/* The customer's own code (swaps, wallet); drivers show their driver QR on /chauffeur instead. */}
-          {(profile.phone || profile.email) && !driver && !fleet && !merchant && !isReadOnlyOwner(profile) && <MyCode contact={(profile.phone ?? profile.email)!} />}
+          {/* Not in the stations app (src/lib/variant.ts): the customer's own code, favourites, reservations and wallet stay in the full app. */}
+          {!STATIONS_APP && (profile.phone || profile.email) && !driver && !fleet && !merchant && !isReadOnlyOwner(profile) && <MyCode contact={(profile.phone ?? profile.email)!} />}
 
           {/* A customer invited into a shop's team accepts or declines here (or on /marchand). */}
           <MerchantInvitesCard />
@@ -108,11 +110,11 @@ export function AccountPanel() {
           <MenuGroup title={a.menu} top={isStationStaff(profile) || isReadOnlyOwner(profile) || driver || fleet || merchant ? undefined : <GreenpointHighlight />}>
             {driver && <MenuLink href="/chauffeur" icon={ScooterIcon} label={t.nav.driver} />}
             {merchant && <MenuLink href="/marchand" icon={StoreIcon} label={t.merchant.title} />}
-            {!isReadOnlyOwner(profile) && <MenuLink href="/favoris" icon={HeartIcon} label={t.ui.tabs.favorites} />}
+            {!STATIONS_APP && !isReadOnlyOwner(profile) && <MenuLink href="/favoris" icon={HeartIcon} label={t.ui.tabs.favorites} />}
             <MenuLink href="/notifications" icon={BellIcon} label={t.ui.tabs.alerts} value={unread > 0 ? unread : undefined} />
             {/* Drivers are never customers (plan phase 5): no reservations, wallet or greenpoints. */}
-            {!driver && !fleet && !merchant && !isReadOnlyOwner(profile) && <MenuLink href="/reservations" icon={TicketIcon} label={t.nav.reservations} />}
-            {walletShown && features.wallet && !fleet && !merchant && !isReadOnlyOwner(profile) && <MenuLink href="/portefeuille" icon={WalletIcon} label={t.nav.wallet} />}
+            {!STATIONS_APP && !driver && !fleet && !merchant && !isReadOnlyOwner(profile) && <MenuLink href="/reservations" icon={TicketIcon} label={t.nav.reservations} />}
+            {!STATIONS_APP && walletShown && features.wallet && !fleet && !merchant && !isReadOnlyOwner(profile) && <MenuLink href="/portefeuille" icon={WalletIcon} label={t.nav.wallet} />}
             {/* Customers apply once the driver module is on, and keep their application page. */}
             {profile.role === "customer" && features.parcels && (features.drivers || !!profile.driverStatus) && (
               <MenuLink href="/chauffeur" icon={ScooterIcon} label={profile.driverStatus ? t.nav.driver : t.account.becomeDriver} />
@@ -121,7 +123,7 @@ export function AccountPanel() {
             {runsOperator(profile) && <MenuLink href="/exploitant" icon={StoreIcon} label={t.nav.owner} />}
             {ownsPoints(profile) && <MenuLink href="/proprietaire" icon={PlugIcon} label={t.nav.points} />}
             {worksAtStations(profile) && <MenuLink href="/operator" icon={StoreIcon} label={t.ui.tabs.myStation} />}
-            {profile.role === "admin" && <MenuLink href={ADMIN_HOME} icon={ShieldIcon} label={t.nav.admin} />}
+            {profile.role === "admin" && !STATIONS_APP && <MenuLink href={ADMIN_HOME} icon={ShieldIcon} label={t.nav.admin} />}
           </MenuGroup>
 
           <MenuGroup>
@@ -139,7 +141,7 @@ export function AccountPanel() {
       ) : (
         <>
           <MenuGroup>
-            <MenuLink href="/favoris" icon={HeartIcon} label={t.ui.tabs.favorites} />
+            {!STATIONS_APP && <MenuLink href="/favoris" icon={HeartIcon} label={t.ui.tabs.favorites} />}
             <MenuLink href="/parametres" icon={GearIcon} label={a.settings} />
             <MenuLink href={LEGAL_PATHS.privacy} icon={ShieldIcon} label={a.privacy} />
             <MenuLink href="/contact" icon={HelpIcon} label={a.help} />
