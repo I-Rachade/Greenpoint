@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { parseCsv, readSheetFile } from "@shared/sheet-file";
 import { lineKey, readAmount, readMm, readSwapSheet, readWhen } from "@shared/swap-sheet-import";
 import { swapSheet, swapSheetRows, type SwapSheetLabels } from "@shared/swap-sheet";
+import { fillOvtTemplate, ovtLines, ovtSubtitle } from "@shared/ovt-sheet";
 import { toCsv } from "@/lib/csv";
 import type { SwapEntry } from "@shared/station-work";
 
@@ -118,5 +119,46 @@ describe("cells", () => {
     expect(lineKey(["a", 1, null])).toBe(lineKey(["a", 1, null]));
     expect(lineKey(["a", 1, null])).not.toBe(lineKey(["a", 2, null]));
     expect(lineKey(["x"])).toMatch(/^[0-9a-f]{16}$/);
+  });
+});
+
+describe("Omnivoltaic model", () => {
+  const template = () => new Uint8Array(readFileSync(join(__dirname, "../../../public/modeles/fiche-swap-omnivoltaic.xlsx")));
+  const pay = (s: SwapEntry) => (s.mmRef ? `${s.mmRef} (Flooz)` : "Espèces");
+
+  it("fills the model and reads it back, several stations in one file", async () => {
+    const lines = ovtLines(
+      [
+        { name: "Grand Marché", swaps: [entry({ createdAt: "2026-11-02T17:40:00.000Z", mmRef: "887766", mmNetwork: "flooz", payment: "mobile_money" }), entry({})] },
+        { name: "Bè", swaps: [entry({ createdAt: "2026-11-03T06:05:00.000Z", batteryTypeLabel: "S6 / 30Ah", inPct: null, outPct: null })] },
+      ],
+      pay,
+    );
+    expect(lines.map((l) => [l.station, l.at])).toEqual([
+      ["Grand Marché", "2026-11-02T08:15:00.000Z"],
+      ["Grand Marché", "2026-11-02T17:40:00.000Z"],
+      ["Bè", "2026-11-03T06:05:00.000Z"],
+    ]);
+    const bytes = await fillOvtTemplate(template(), lines, ovtSubtitle("2026-11-02", "2026-11-03", ["Grand Marché", "Bè"]));
+    const rows = await readSheetFile("x.xlsx", bytes);
+    expect(rows[3][0]).toBe("PERIODE : DU 02/11/2026 AU 03/11/2026     |     STATIONS : Grand Marché, Bè");
+    expect(rows[6]).toEqual(["N°", "Date", "Heure", "Station", "Agent", "Client", "Plaque ou chassis", "Batterie IN", "SOC IN", "Batterie OUT", "SOC OUT", "Montant FCFA", "Reference paiement", "Type"]);
+    expect(rows[7].slice(0, 4)).toEqual([1, 46328, expect.closeTo(8.25 / 24, 8), "Grand Marché"]);
+    expect(rows[9][0]).toBe(1); // N° starts again for the next station
+    const read = readSwapSheet(rows, null);
+    expect(read.ok && read.lines).toEqual([
+      expect.objectContaining({ line: 8, station: "Grand Marché", at: "2026-11-02T08:15:00.000Z", amountXof: 1500, mmRef: null, batteryIn: "101104", typeAh: "30", agent: "Kofi" }),
+      expect.objectContaining({ line: 9, station: "Grand Marché", at: "2026-11-02T17:40:00.000Z", mmRef: "887766", mmNetwork: "flooz" }),
+      expect.objectContaining({ line: 10, station: "Bè", at: "2026-11-03T06:05:00.000Z", typeAh: "30" }),
+    ]);
+  });
+
+  it("adds rows past the model's 300", async () => {
+    const swaps = Array.from({ length: 305 }, (_, i) => entry({ createdAt: new Date(Date.UTC(2026, 10, 2, 0, i)).toISOString() }));
+    const bytes = await fillOvtTemplate(template(), ovtLines([{ name: "Bè", swaps }], pay), "x");
+    const rows = await readSheetFile("x.xlsx", bytes);
+    expect(rows[311][3]).toBe("Bè");
+    const read = readSwapSheet(rows, null);
+    expect(read.ok && read.lines.length).toBe(305);
   });
 });

@@ -166,3 +166,73 @@ export async function readSheetFile(name: string, bytes: Uint8Array): Promise<Sh
   if (/\.xls$/i.test(name) || (bytes[0] === 0xd0 && bytes[1] === 0xcf)) throw new Error("xls_old");
   return parseCsv(new TextDecoder().decode(bytes));
 }
+
+let crcTable: Uint32Array | null = null;
+function crc32(data: Uint8Array): number {
+  if (!crcTable) {
+    crcTable = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      crcTable[n] = c >>> 0;
+    }
+  }
+  let crc = 0xffffffff;
+  for (let i = 0; i < data.length; i++) crc = crcTable[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+/** A zip archive of `files`, stored without compression (spreadsheets open it as well). */
+export function zipStored(files: readonly { name: string; data: Uint8Array }[]): Uint8Array {
+  const enc = new TextEncoder();
+  const parts: Uint8Array[] = [];
+  const central: Uint8Array[] = [];
+  let offset = 0;
+  const header = (size: number) => {
+    const b = new Uint8Array(size);
+    return { b, v: new DataView(b.buffer) };
+  };
+  for (const f of files) {
+    const name = enc.encode(f.name);
+    const crc = crc32(f.data);
+    const local = header(30 + name.length);
+    local.v.setUint32(0, 0x04034b50, true);
+    local.v.setUint16(4, 20, true);
+    local.v.setUint16(6, 0x0800, true); // UTF-8 names
+    local.v.setUint16(8, 0, true);
+    local.v.setUint32(14, crc, true);
+    local.v.setUint32(18, f.data.length, true);
+    local.v.setUint32(22, f.data.length, true);
+    local.v.setUint16(26, name.length, true);
+    local.b.set(name, 30);
+    const dir = header(46 + name.length);
+    dir.v.setUint32(0, 0x02014b50, true);
+    dir.v.setUint16(4, 20, true);
+    dir.v.setUint16(6, 20, true);
+    dir.v.setUint16(8, 0x0800, true);
+    dir.v.setUint32(16, crc, true);
+    dir.v.setUint32(20, f.data.length, true);
+    dir.v.setUint32(24, f.data.length, true);
+    dir.v.setUint16(28, name.length, true);
+    dir.v.setUint32(42, offset, true);
+    dir.b.set(name, 46);
+    parts.push(local.b, f.data);
+    central.push(dir.b);
+    offset += local.b.length + f.data.length;
+  }
+  const dirSize = central.reduce((n, c) => n + c.length, 0);
+  const end = header(22);
+  end.v.setUint32(0, 0x06054b50, true);
+  end.v.setUint16(8, files.length, true);
+  end.v.setUint16(10, files.length, true);
+  end.v.setUint32(12, dirSize, true);
+  end.v.setUint32(16, offset, true);
+  const all = [...parts, ...central, end.b];
+  const out = new Uint8Array(all.reduce((n, p) => n + p.length, 0));
+  let p = 0;
+  for (const a of all) {
+    out.set(a, p);
+    p += a.length;
+  }
+  return out;
+}

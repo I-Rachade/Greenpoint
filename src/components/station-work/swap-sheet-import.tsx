@@ -13,7 +13,7 @@ import { useApp } from "../app-provider";
 import { useI18n } from "../i18n-provider";
 import { Badge, Button } from "../ui";
 
-type Status = "ready" | "present" | "error" | "added" | "failed";
+type Status = "ready" | "present" | "other" | "error" | "added" | "failed";
 
 interface PlannedLine {
   src: ImportedSwapLine;
@@ -22,6 +22,13 @@ interface PlannedLine {
   /** Why the line cannot be added, or what the import assumed for it. */
   note: string | null;
   staffLabel: string;
+}
+
+/** "poinderecharge Grand Marché" and "Grand Marche" are the same station; so is its code if it ends the name. */
+function sameStation(cell: string, name: string): boolean {
+  const a = normName(cell).replace(/[^a-z0-9]+/g, " ").trim();
+  const b = normName(name).replace(/[^a-z0-9]+/g, " ").trim();
+  return !!a && (a === b || b.endsWith(` ${a}`) || a.endsWith(` ${b}`) || b.replace(/^poinderecharge /, "") === a.replace(/^poinderecharge /, ""));
 }
 
 const normName = (s: string) =>
@@ -40,11 +47,13 @@ const normName = (s: string) =>
  */
 export function SwapSheetImport({
   stationId,
+  stationName,
   staff,
   defaultDay,
   onImported,
 }: {
   stationId: string;
+  stationName: string;
   staff: OperatorPerson[];
   /** The day of lines with only a time, when the file has no "Date :" cell. */
   defaultDay: string;
@@ -89,6 +98,8 @@ export function SwapSheetImport({
         const person = l.agent ? (staffByName.get(normName(l.agent)) ?? staff.find((p) => normName(p.label).startsWith(normName(l.agent!)))) : undefined;
         if (l.agent && !person) notes.push(format(x.unknownAgent, { name: l.agent }));
         const staffLabel = person?.label ?? x.me;
+        // Omnivoltaic's file holds several stations: only this station's lines are added here.
+        if (l.station && !sameStation(l.station, stationName)) return { src: l, input: null, status: "other", note: format(x.otherStation, { station: l.station }), staffLabel };
         if (!l.at) return { src: l, input: null, status: "error", note: x.noTime, staffLabel };
         const amount = l.amountXof ?? counter.priceXof ?? null;
         if (amount == null) return { src: l, input: null, status: "error", note: x.noAmount, staffLabel };
@@ -165,7 +176,7 @@ export function SwapSheetImport({
 
   const counts = (s: Status) => plan?.lines.filter((l) => l.status === s).length ?? 0;
   const ready = counts("ready");
-  const tones: Record<Status, "green" | "neutral" | "red" | "blue" | "amber"> = { ready: "green", present: "neutral", error: "red", added: "blue", failed: "red" };
+  const tones: Record<Status, "green" | "neutral" | "red" | "blue" | "amber"> = { ready: "green", present: "neutral", other: "neutral", error: "red", added: "blue", failed: "red" };
   const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)} ${iso.slice(11, 16)}`;
 
   return (
@@ -205,7 +216,7 @@ export function SwapSheetImport({
             <p>
               {done
                 ? format(x.result, { added: counts("added"), failed: counts("failed") })
-                : format(x.summary, { ready, present: counts("present"), errors: counts("error") })}
+                : format(x.summary, { ready, present: counts("present"), errors: counts("error") }) + (counts("other") ? ` ${format(x.otherCount, { n: counts("other") })}` : "")}
             </p>
             {!done && ready > 0 && (
               <label className="flex items-start gap-2">

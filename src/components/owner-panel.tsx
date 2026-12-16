@@ -223,6 +223,7 @@ export function OwnerPanel() {
                     days={days}
                     readOnly={readOnly}
                     staff={data.staff.filter((p) => p.stationId === selected?.id)}
+                    stations={data.stations}
                   />
                 )}
                 {tab === "activity" && <ActivityView stationId={selected?.id ?? null} />}
