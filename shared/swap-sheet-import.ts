@@ -23,11 +23,13 @@ export interface ImportedSwapLine {
   mmNetwork: MmNetwork | null;
   /** The "Signature Agent" column: who served the customer, by name. */
   agent: string | null;
+  /** The "Station" column (Omnivoltaic's multi-station model), else null. */
+  station: string | null;
 }
 
 export type SwapSheetReadError = "no_header";
 
-type Column = "hour" | "type" | "customer" | "plate" | "batteryIn" | "inPct" | "batteryOut" | "outPct" | "amount" | "mm" | "agent" | "date";
+type Column = "station" | "hour" | "type" | "customer" | "plate" | "batteryIn" | "inPct" | "batteryOut" | "outPct" | "amount" | "mm" | "agent" | "date";
 
 const norm = (v: SheetCell) =>
   String(v ?? "")
@@ -43,15 +45,16 @@ function columnName(cell: SheetCell): Column | null {
   if (!h) return null;
   const has = (...words: string[]) => words.some((w) => new RegExp(`(^| )${w}( |$)`).test(h));
   if (h.includes("%") || has("pct", "soc", "charge")) return has("out", "sortie", "donnee") ? "outPct" : has("in", "entree", "rendue") ? "inPct" : null;
-  if (has("mobile", "money", "mm", "trans", "transaction", "momo")) return "mm";
+  if (has("mobile", "money", "mm", "trans", "transaction", "momo", "reference", "ref", "paiement", "payment")) return "mm";
   if (has("batterie", "battery", "batt", "id")) {
     if (has("out", "donnee", "pleine", "sortie")) return "batteryOut";
     if (has("in", "rendue", "vide", "entree")) return "batteryIn";
   }
   if (has("heure", "hour", "time", "horaire")) return "hour";
+  if (has("station", "site")) return "station";
   if (has("date", "jour", "day")) return "date";
   if (has("type", "ah")) return "type";
-  if (has("plaque", "plate", "immatriculation")) return "plate";
+  if (has("plaque", "plate", "immatriculation", "chassis")) return "plate";
   if (has("client", "customer", "nom", "name")) return "customer";
   if (has("montant", "amount", "prix", "price", "fcfa", "xof")) return "amount";
   if (has("agent", "signature", "staff", "personnel")) return "agent";
@@ -134,16 +137,17 @@ function text(v: SheetCell): string | null {
 /** "12345 (T-Money)" → ref and network; a ref alone has no network (the person picks it). */
 export function readMm(v: SheetCell): { mmRef: string | null; mmNetwork: MmNetwork | null } {
   const s = text(v);
-  if (!s) return { mmRef: null, mmNetwork: null };
+  // A payment without a reference ("Espèces", "Green Credit"…): not Mobile Money.
+  if (!s || /^(especes|espece|cash|liquide|green credit|wallet|flotte|fleet|facture a la flotte|hors app|none|aucun)$/.test(norm(s))) return { mmRef: null, mmNetwork: null };
   const net = /t\s*-?\s*money|tmoney|mixx|yas/i.test(s) ? "tmoney" : /flooz|moov/i.test(s) ? "flooz" : null;
   const ref = s.replace(/\(([^)]*)\)/g, " ").replace(/\b(t\s*-?\s*money|tmoney|flooz|moov|mixx|yas)\b/gi, " ").replace(/\s+/g, " ").trim();
   return { mmRef: ref || null, mmNetwork: net };
 }
 
-/** "Omnivoltaic 30 Ah", "30 Ah", "30" → "30". */
+/** "Omnivoltaic 30 Ah", "S6 / 30Ah", "30" → "30". */
 const readAh = (v: SheetCell) => {
   const s = text(v) ?? "";
-  const m = /(\d+(?:[.,]\d+)?)/.exec(s);
+  const m = /(\d+(?:[.,]\d+)?)\s*ah\b/i.exec(s) ?? /^\s*(\d+(?:[.,]\d+)?)\s*$/.exec(s);
   return m ? m[1].replace(",", ".") : s;
 };
 
@@ -211,6 +215,7 @@ export function readSwapSheet(rows: SheetCell[][], defaultDay: string | null): {
       mmRef: mm.mmRef,
       mmNetwork: mm.mmNetwork,
       agent: text(cell(row, "agent")),
+      station: text(cell(row, "station")),
     });
   }
   return { ok: true, lines, day };

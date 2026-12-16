@@ -23,6 +23,7 @@ export function HistoryView({
   days,
   readOnly = false,
   staff = [],
+  stations = [],
 }: {
   stationId: string | null;
   stationName: string;
@@ -31,12 +32,20 @@ export function HistoryView({
   staff?: OperatorPerson[];
   /** Read-only operator account (migration 0070): everything to read, nothing to correct. */
   readOnly?: boolean;
+  /** All the stations shown: exported together to Omnivoltaic's file when none is picked. */
+  stations?: readonly { id: string; name: string }[];
 }) {
   const { t } = useI18n();
   const { profile } = useApp();
   // Bumped after an import, so the swap list loads again.
   const [imported, setImported] = useState(0);
-  if (!stationId) return <EmptyState text={t.owner.history.pickStation} />;
+  if (!stationId)
+    return (
+      <div className="space-y-4">
+        {stations.length > 0 && <SwapSheetExport stationId={null} stationName="" pickDates allStations={stations} />}
+        <EmptyState text={t.owner.history.pickStation} />
+      </div>
+    );
   const canImport = !readOnly && profile?.role === "admin";
   return (
     <div className="space-y-4">
