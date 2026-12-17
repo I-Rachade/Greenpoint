@@ -880,6 +880,11 @@ export class CloudflareBackend implements Backend {
     return created;
   }
 
+  async setUserPin(userId: string, pin: string) {
+    await this.call("POST", `/api/admin/users/${encodeURIComponent(userId)}/pin`, { pin });
+    this.changed();
+  }
+
   async setUserRole(userId: string, role: UserRole) {
     await this.call("POST", `/api/admin/users/${encodeURIComponent(userId)}/role`, { role });
     this.changed();

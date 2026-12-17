@@ -293,6 +293,7 @@ const POLICY: Record<string, Role[]> = {
   "GET /api/admin/audit": ADMIN,
   "POST /api/admin/users": ADMIN,
   "POST /api/admin/users/:id/role": ADMIN,
+  "POST /api/admin/users/:id/pin": ADMIN,
   "POST /api/admin/staff": ADMIN,
   "DELETE /api/admin/staff": ADMIN,
   "GET /api/admin/promotions": ADMIN,

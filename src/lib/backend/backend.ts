@@ -354,8 +354,10 @@ export interface Backend {
   adminSecurity(): Promise<SecurityOverview>;
   /** Lifts an account's PIN lock. */
   unlockAccount(userId: string): Promise<void>;
-  /** Makes an account without a PIN (the person sets it with a code by SMS or e-mail); the new id. */
+  /** Makes an account (staff may get their PIN from the admin; otherwise the person sets it with a code); the new id. */
   createUser(input: NewUserInput): Promise<{ id: string }>;
+  /** Gives a station staff account its PIN (lifts a lock, ends its other sessions). */
+  setUserPin(userId: string, pin: string): Promise<void>;
   setUserRole(userId: string, role: UserRole): Promise<void>;
   assignStaff(stationId: string, userId: string): Promise<void>;
   unassignStaff(stationId: string, userId: string): Promise<void>;

@@ -127,3 +127,57 @@ describe("admin creates a user", () => {
     expect(row.role).toBe("operator");
   });
 });
+
+describe("admin gives station staff their PIN", () => {
+  const login = (env: Env, phone: string, pin: string) =>
+    handleApi(
+      new Request("https://app.poinderecharge.com/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contact: phone, pin }),
+      }),
+      env,
+    );
+
+  it("sets the PIN when the staff account is made, so the person logs in at once", async () => {
+    const { db, env, stationId } = await withStation();
+    const res = await call(env, "admin", "POST", "/api/admin/users", { contact: "90 00 00 20", fullName: "Kossi", role: "operator", stationId, pin: "4826" });
+    expect(res.status).toBe(200);
+    const row = user(db, "phone", "+22890000020")!;
+    expect(row.pin_hash).toMatch(/^pbkdf2\$/);
+    expect(row.role).toBe("operator");
+    expect((await login(env, "+22890000020", "4826")).status).toBe(200);
+    // The audit log says a PIN was set, never which one.
+    const audit = db.prepare("select changes from audit_log where row_id = ?").all(row.id) as { changes: string }[];
+    expect(audit.some((a) => a.changes.includes("pin_set"))).toBe(true);
+    expect(audit.some((a) => a.changes.includes("4826"))).toBe(false);
+  });
+
+  it("refuses a weak PIN or a PIN for anyone but staff, and makes no account then", async () => {
+    const { db, env, stationId } = await withStation();
+    expect((await call(env, "admin", "POST", "/api/admin/users", { contact: "90 00 00 21", fullName: null, role: "operator", stationId, pin: "1234" })).body).toEqual({ error: "weak_pin" });
+    expect((await call(env, "admin", "POST", "/api/admin/users", { contact: "90 00 00 21", fullName: null, role: "customer", stationId: null, pin: "4826" })).status).toBe(400);
+    expect(user(db, "phone", "+22890000021")).toBeUndefined();
+  });
+
+  it("sets or changes the PIN of existing staff, lifting a lock and closing their sessions", async () => {
+    const { db, env, stationId } = await withStation();
+    const { id } = (await call(env, "admin", "POST", "/api/admin/users", { contact: "90 00 00 22", fullName: "Abla", role: "operator", stationId })).body as { id: string };
+    db.prepare("update users set pin_failures = 5, pin_lock_count = 2, pin_locked_until = ? where id = ?").run(new Date(Date.now() + 3_600_000).toISOString(), id);
+    db.prepare("insert into sessions (token_hash, user_id, created_at, expires_at) values (?, ?, ?, ?)").run("old", id, nowIso(), new Date(Date.now() + 3_600_000).toISOString());
+    expect((await call(env, "admin", "POST", `/api/admin/users/${id}/pin`, { pin: "7391" })).status).toBe(200);
+    expect(db.prepare("select count(*) as n from sessions where user_id = ?").get(id)).toEqual({ n: 0 });
+    expect((await login(env, "+22890000022", "7391")).status).toBe(200);
+    const snap = (await call(env, "admin", "GET", "/api/admin/snapshot")).body as { users: { id: string; hasPin: boolean }[] };
+    expect(snap.users.find((u) => u.id === id)?.hasPin).toBe(true);
+    expect(snap.users.find((u) => u.id === "ama")?.hasPin).toBe(false);
+  });
+
+  it("is for admins, for staff accounts only, with a valid PIN", async () => {
+    const { env } = await setup();
+    expect((await call(env, "admin", "POST", "/api/admin/users/ama/pin", { pin: "4826" })).status).toBe(403);
+    expect((await call(env, "ama", "POST", "/api/admin/users/ama/pin", { pin: "4826" })).status).toBe(403);
+    expect((await call(env, "admin", "POST", "/api/admin/users/nobody/pin", { pin: "4826" })).status).toBe(404);
+    expect((await call(env, "admin", "POST", "/api/admin/users/ama/pin", { pin: "12" })).body).toEqual({ error: "bad_pin" });
+  });
+});

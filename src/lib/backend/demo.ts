@@ -3153,13 +3153,16 @@ export class DemoBackend implements Backend {
       .slice(0, filter.limit ?? 100);
   }
 
-  /** As createUser() in worker/api.ts: a new account without a PIN, its role, and the station for staff. */
+  /** As createUser() in worker/api.ts: a new account, its role, and for staff the station and maybe the PIN. */
   async createUser(input: NewUserInput) {
     const state = this.load();
     this.requireAdmin(state);
     const contact = parseContact(String(input.contact ?? ""));
     if (!contact) throw new BackendError(String(input.contact ?? "").includes("@") ? "invalid_contact" : "phone_not_allowed");
     if (input.stationId && input.role !== "operator") throw new BackendError("unknown", "bad_request");
+    if (input.pin && input.role !== "operator") throw new BackendError("unknown", "bad_request");
+    if (input.pin && !validPinFormat(input.pin)) throw new BackendError("bad_pin");
+    if (input.pin && weakPin(input.pin)) throw new BackendError("weak_pin");
     const users = state.users ?? demoUsers(new Date());
     if (users.some((u) => (contact.kind === "phone" ? u.phone === contact.value : u.email === contact.value))) throw new BackendError("user_exists");
     const id = crypto.randomUUID();
@@ -3181,7 +3184,28 @@ export class DemoBackend implements Backend {
     );
     if (input.stationId) await this.assignStaff(input.stationId, id);
     else if (input.role !== "customer") await this.setUserRole(id, input.role);
+    if (input.pin) await this.setUserPin(id, input.pin);
     return { id };
+  }
+
+  /** As setUserPin() in worker/api.ts: station staff only; the audit log notes it, never the PIN. */
+  async setUserPin(userId: string, pin: string) {
+    const state = this.load();
+    this.requireAdmin(state);
+    const admin = this.requireProfile(state);
+    if (!validPinFormat(pin)) throw new BackendError("bad_pin");
+    if (weakPin(pin)) throw new BackendError("weak_pin");
+    const users = state.users ?? demoUsers(new Date());
+    const user = users.find((u) => u.id === userId);
+    if (!user) throw new BackendError("unknown", "user not found");
+    if (user.role !== "operator" || user.id === admin.id) throw new BackendError("forbidden");
+    const contacts = [user.phone, user.email].filter((c): c is string => !!c);
+    this.save(
+      withAudit(
+        { ...state, users: users.map((u) => (u.id === userId ? { ...u, hasPin: true } : u)), pins: { ...state.pins, ...Object.fromEntries(contacts.map((c) => [c, pin])) } },
+        { table: "profiles", action: "update", rowId: userId, userId, changes: { pin_set: "backoffice" } },
+      ),
+    );
   }
 
   async setUserRole(userId: string, role: UserRole) {

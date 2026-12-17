@@ -8,6 +8,8 @@ export interface AdminStation extends StationView {
 export interface AdminUser extends Profile {
   createdAt: string;
   lastSignInAt: string | null;
+  /** Whether the account has a PIN yet (staff made in the backoffice may have none). */
+  hasPin?: boolean;
 }
 
 export interface StaffAssignment {
@@ -190,13 +192,15 @@ export interface AuditFilter {
 }
 
 /**
- * A new account made by an admin in the backoffice (POST /api/admin/users). It has no PIN: the
- * person sets one the first time they open the app, with a code by SMS or e-mail.
- * `stationId` only with the role "operator" (station staff, one station).
+ * A new account made by an admin in the backoffice (POST /api/admin/users).
+ * `stationId` and `pin` only with the role "operator" (station staff, one station). Without a
+ * PIN the person sets one the first time they open the app, with a code by SMS or e-mail.
  */
 export interface NewUserInput {
   contact: string;
   fullName: string | null;
   role: UserRole;
   stationId: string | null;
+  /** Four digits the admin hands over to station staff; null to let the person choose. */
+  pin?: string | null;
 }
