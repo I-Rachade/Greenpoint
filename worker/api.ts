@@ -79,8 +79,10 @@ import {
 } from "../shared/types";
 import {
   addContact,
+  checkPinFormat,
   currentUser,
   deleteAccount,
+  hashPin,
   register,
   registerFleetManager,
   registerMerchant,
@@ -1152,7 +1154,7 @@ async function adminSnapshot(c: Ctx): Promise<AdminSnapshot> {
   const [stations, users, staff, reservations, points] = await Promise.all([
     c.stations(""),
     c.db
-      .prepare("select id, phone, email, full_name, role, created_at, last_sign_in_at from users order by created_at desc")
+      .prepare("select id, phone, email, full_name, role, created_at, last_sign_in_at, pin_hash is not null as has_pin from users order by created_at desc")
       .all<{
         id: string;
         phone: string | null;
@@ -1161,6 +1163,7 @@ async function adminSnapshot(c: Ctx): Promise<AdminSnapshot> {
         role: string;
         created_at: string;
         last_sign_in_at: string | null;
+        has_pin: number;
       }>(),
     c.db.prepare("select station_id, user_id from station_staff").all<{ station_id: string; user_id: string }>(),
     c.db
@@ -1181,6 +1184,7 @@ async function adminSnapshot(c: Ctx): Promise<AdminSnapshot> {
       role: roleFromDb(u.role),
       createdAt: u.created_at,
       lastSignInAt: u.last_sign_in_at,
+      hasPin: !!u.has_pin,
     })),
     staff: staff.results.map((s) => ({ stationId: s.station_id, userId: s.user_id })),
     reservations: reservations.results.map((r) => toReservation(r)),
@@ -1315,10 +1319,11 @@ async function setUserRole(c: Ctx, userId: string, role: UserRole) {
 
 /**
  * POST /api/admin/users: an admin makes an account for a phone number or e-mail address, with
- * a name, a role and (station staff) the station. The account has no PIN: the person sets one
- * the first time they open the app ("PIN forgotten" or "Sign up", with a code by SMS or e-mail),
- * so nobody else ever knows it. The role goes through setUserRole and the station through
- * addStaff, with every rule they keep. People with an e-mail address are told by e-mail
+ * a name, a role and (station staff) the station. Station staff can get their PIN right away
+ * (`pin`, setUserPin): the admin hands it over in person and the person logs in at once.
+ * Without a PIN the person sets one the first time they open the app ("PIN forgotten" or
+ * "Sign up", with a code by SMS or e-mail). The role goes through setUserRole and the station
+ * through addStaff, with every rule they keep. People with an e-mail address are told by e-mail
  * (no SMS, for the cost): the admin tells the others.
  */
 async function createUser(c: Ctx, input: NewUserInput): Promise<{ id: string }> {
@@ -1332,6 +1337,10 @@ async function createUser(c: Ctx, input: NewUserInput): Promise<{ id: string }> 
   if (stationId && role !== "operator") throw new ApiError("bad_request");
   if (stationId && !(await c.db.prepare("select 1 from stations where id = ?").bind(stationId).first())) throw new ApiError("not_found", 404);
   const fullName = String(input?.fullName ?? "").trim().slice(0, 80) || null;
+  const pin = input?.pin ? String(input.pin).trim() : null;
+  if (pin && role !== "operator") throw new ApiError("bad_request");
+  // Checked before the account is made, so a weak PIN leaves nothing behind.
+  if (pin) checkPinFormat(pin);
   const column = contact.kind === "phone" ? "phone" : "email";
   if (await c.db.prepare(`select 1 from users where ${column} = ?`).bind(contact.value).first()) throw new ApiError("user_exists", 409);
   const id = uuid();
@@ -1347,11 +1356,50 @@ async function createUser(c: Ctx, input: NewUserInput): Promise<{ id: string }> 
   }
   if (stationId) await addStaff(c, admin.id, stationId, id);
   else if (role !== "customer") await setUserRole(c, id, role);
+  if (pin) {
+    await savePin(c, admin.id, id, pin);
+    await notifyUser(c.env, id, {
+      subject: "Votre compte poinderecharge",
+      text: `Bonjour${fullName ? ` ${fullName}` : ""},\n\nUn compte poinderecharge a été créé pour vous (${contact.value}). Votre code PIN vous a été remis par l'administrateur. Pour en choisir un autre, touchez « Code PIN oublié ? » sur https://app.poinderecharge.com/login.`,
+    });
+    return { id };
+  }
   await notifyUser(c.env, id, {
     subject: "Votre compte poinderecharge",
     text: `Bonjour${fullName ? ` ${fullName}` : ""},\n\nUn compte poinderecharge a été créé pour vous (${contact.value}).\n\nPour vous connecter la première fois, ouvrez https://app.poinderecharge.com, touchez « Code PIN oublié ? », entrez cette adresse et choisissez votre code PIN avec le code reçu.`,
   });
   return { id };
+}
+
+/**
+ * POST /api/admin/users/:id/pin: an admin gives a station staff account its PIN, for staff who
+ * have no e-mail and get no SMS code, or who forgot it. Only staff ("operator"): customers,
+ * drivers, merchants and admins keep choosing their own. The PIN follows the usual rules
+ * (4 digits, not too simple); it lifts a PIN lock and ends the person's other sessions, like
+ * "PIN forgotten". The audit log notes that it was set, never the PIN.
+ */
+async function setUserPin(c: Ctx, userId: string, rawPin: unknown) {
+  const admin = await c.requireAdmin();
+  const pin = String(rawPin ?? "").trim();
+  checkPinFormat(pin);
+  const row = await c.db.prepare("select role from users where id = ?").bind(userId).first<{ role: string }>();
+  if (!row) throw new ApiError("not_found", 404);
+  if (roleFromDb(row.role) !== "operator" || userId === admin.id) throw new ApiError("forbidden", 403);
+  await savePin(c, admin.id, userId, pin);
+  await notifyUser(c.env, userId, {
+    subject: "Nouveau code PIN poinderecharge",
+    text: "Bonjour,\n\nL'administrateur a défini un nouveau code PIN pour votre compte poinderecharge. Il vous le remet en main propre. Si vous n'attendiez pas ce changement, contactez votre responsable.",
+  });
+}
+
+async function savePin(c: Ctx, adminId: string, userId: string, pin: string) {
+  await c.db.batch([
+    c.db
+      .prepare("update users set pin_hash = ?, pin_failures = 0, pin_lock_count = 0, pin_locked_until = null where id = ?")
+      .bind(await hashPin(pin), userId),
+    c.db.prepare("delete from sessions where user_id = ?").bind(userId),
+    c.audit(adminId, "profiles", "update", userId, { pin_set: "backoffice" }, { userId }),
+  ]);
 }
 
 /** Whoever gets station work becomes "operator" (customers only; admins stay admins), so the menu and rights match. */
@@ -2873,6 +2921,11 @@ const ROUTES: [string, RegExp, Handler][] = [
   ["GET", /^\/api\/admin\/snapshot$/, (c) => adminSnapshot(c)],
   ["GET", /^\/api\/admin\/audit$/, (c) => auditLog(c)],
   ["POST", /^\/api\/admin\/users$/, async (c) => createUser(c, await readJson<NewUserInput>(c.request))],
+  [
+    "POST",
+    /^\/api\/admin\/users\/([\w-]+)\/pin$/,
+    async (c, [id]) => setUserPin(c, id, (await readJson<{ pin: string }>(c.request)).pin),
+  ],
   [
     "POST",
     /^\/api\/admin\/users\/([\w-]+)\/role$/,

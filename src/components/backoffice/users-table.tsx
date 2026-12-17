@@ -9,6 +9,7 @@ import { Button } from "@/components/ui";
 import { useErrorMessage, useNow, useRelativeTime } from "@/lib/hooks";
 import { format } from "@/lib/i18n/format";
 import type { UserRole } from "@shared/types";
+import { PIN_LENGTH } from "@shared/pin";
 import { card, field, indexSnapshot, Loading, StaleNotice, Table, td, th, useAdminSnapshot, useDateTime, userContact, userLabel } from "./shared";
 
 const ROLES: UserRole[] = ["customer", "operator", "fleet_manager", "admin"];
@@ -167,6 +168,16 @@ export function UsersTable() {
                     </option>
                   ))}
                 </select>
+                {u.role === "operator" && !isSelf && (
+                  <StaffPin
+                    user={u}
+                    onSaved={(text) => {
+                      setMessage(null);
+                      setNotice(text);
+                      reload();
+                    }}
+                  />
+                )}
               </td>
               <td className={td}>
                 <div className="flex flex-wrap items-center gap-1">
@@ -229,8 +240,90 @@ export function UsersTable() {
 }
 
 /**
- * The "Add user" form: phone number or e-mail, name, role and, for station staff, the station.
- * No PIN is typed here: the person chooses their own with a code by SMS or e-mail ("Forgot your PIN?").
+ * Station staff only: whether the account has a PIN, and a small form to give it one (or a new
+ * one). The admin hands the PIN over in person; the server ends the person's other sessions.
+ */
+function StaffPin({ user, onSaved }: { user: AdminUser; onSaved: (notice: string) => void }) {
+  const { t } = useI18n();
+  const { backend } = useApp();
+  const errorMessage = useErrorMessage();
+  const b = t.backoffice.users;
+  const [open, setOpen] = useState(false);
+  const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await backend.setUserPin(user.id, pin);
+      setOpen(false);
+      setPin("");
+      onSaved(format(b.pinSaved, { user: userLabel(user) }));
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+        <span className={user.hasPin ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}>
+          {user.hasPin ? b.pinSet : b.pinMissing}
+        </span>
+        <button type="button" className="font-medium text-emerald-700 underline hover:text-emerald-900 dark:text-emerald-400" onClick={() => setOpen(true)}>
+          {user.hasPin ? b.changePin : b.setPin}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={save} className="mt-1 flex flex-wrap items-center gap-1">
+      <input
+        className={`${field} w-20 py-1 text-center tracking-widest tabular-nums`}
+        inputMode="numeric"
+        autoComplete="off"
+        autoFocus
+        required
+        maxLength={PIN_LENGTH}
+        pattern={`\\d{${PIN_LENGTH}}`}
+        value={pin}
+        onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, PIN_LENGTH))}
+        aria-label={format(b.pinFor, { user: userLabel(user) })}
+        placeholder="••••"
+      />
+      <Button size="sm" type="submit" busy={busy} disabled={pin.length !== PIN_LENGTH}>
+        {b.savePin}
+      </Button>
+      <Button
+        size="sm"
+        variant="secondary"
+        disabled={busy}
+        onClick={() => {
+          setOpen(false);
+          setPin("");
+          setError(null);
+        }}
+      >
+        {b.cancelPin}
+      </Button>
+      {error && (
+        <p role="alert" className="w-full text-xs text-red-600">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+/**
+ * The "Add user" form: phone number or e-mail, name, role and, for station staff, the station
+ * and optionally the PIN the admin hands over. Without a PIN the person chooses their own with
+ * a code by SMS or e-mail ("Forgot your PIN?").
  */
 function AddUserForm({ stations, onCancel, onCreated }: { stations: AdminStation[]; onCancel: () => void; onCreated: (notice: string) => void }) {
   const { t } = useI18n();
@@ -241,6 +334,7 @@ function AddUserForm({ stations, onCancel, onCreated }: { stations: AdminStation
   const [fullName, setFullName] = useState("");
   const [role, setRole] = useState<UserRole>("customer");
   const [stationId, setStationId] = useState("");
+  const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const label = "flex flex-col gap-1 text-sm";
@@ -252,8 +346,9 @@ function AddUserForm({ stations, onCancel, onCreated }: { stations: AdminStation
     setBusy(true);
     setError(null);
     try {
-      await backend.createUser({ contact, fullName: fullName.trim() || null, role, stationId: role === "operator" && stationId ? stationId : null });
-      onCreated(format(contact.includes("@") ? b.createdEmailNotice : b.createdNotice, { user: who }));
+      const staffPin = role === "operator" && pin ? pin : null;
+      await backend.createUser({ contact, fullName: fullName.trim() || null, role, stationId: role === "operator" && stationId ? stationId : null, pin: staffPin });
+      onCreated(format(staffPin ? b.createdWithPinNotice : contact.includes("@") ? b.createdEmailNotice : b.createdNotice, { user: who }));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -296,7 +391,23 @@ function AddUserForm({ stations, onCancel, onCreated }: { stations: AdminStation
           </select>
         </label>
       )}
-      <p className="text-xs text-zinc-600 sm:col-span-2 dark:text-zinc-400">{b.howToLogin}</p>
+      {role === "operator" && (
+        <label className={label}>
+          {b.pinOptional}
+          <input
+            className={`${field} tracking-widest tabular-nums`}
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={PIN_LENGTH}
+            pattern={`\\d{${PIN_LENGTH}}`}
+            value={pin}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, PIN_LENGTH))}
+            placeholder="••••"
+          />
+          <span className="text-xs text-zinc-500">{b.pinHint}</span>
+        </label>
+      )}
+      <p className="text-xs text-zinc-600 sm:col-span-2 dark:text-zinc-400">{role === "operator" && pin ? b.howToLoginWithPin : b.howToLogin}</p>
       {error && (
         <p role="alert" className="text-sm text-red-600 sm:col-span-2">
           {error}
