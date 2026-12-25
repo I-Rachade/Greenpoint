@@ -143,7 +143,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <nav aria-label={t.backoffice.title} className="space-y-4">
           {ADMIN_NAV.map((g) => (
             <div key={g.group}>
-              <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/45">{t.backoffice.navGroups[g.group]}</div>
+              <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/60">{t.backoffice.navGroups[g.group]}</div>
               <ul className="space-y-0.5 text-sm">
                 {g.links.map((l) => {
                   const Icon = NAV_ICON[l.key];

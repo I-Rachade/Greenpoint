@@ -72,7 +72,7 @@ export function StationMediaFields({
               <label
                 key={c.value ?? "auto"}
                 className={`cursor-pointer overflow-hidden rounded-lg border-2 text-sm ${
-                  on ? "border-gp-green-dark bg-gp-green/10 text-gp-green-dark" : "border-black/10 dark:border-white/15"
+                  on ? "border-gp-green-dark bg-gp-green/10 text-gp-green-dark dark:text-gp-green" : "border-black/10 dark:border-white/15"
                 }`}
               >
                 <input type="radio" name="main-activity" className="sr-only" checked={on} onChange={() => onMainActivity(c.value)} />
@@ -135,7 +135,7 @@ export function StationMediaFields({
                 type="button"
                 disabled={uploading}
                 onClick={() => fileRef.current?.click()}
-                className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-gp-green-dark/40 text-sm font-medium text-gp-green-dark disabled:opacity-50"
+                className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-gp-green-dark/40 text-sm font-medium text-gp-green-dark dark:text-gp-green disabled:opacity-50"
               >
                 <CameraIcon size={22} />
                 {uploading ? t.loading : a.addPhoto}
@@ -163,7 +163,7 @@ export function StationMediaFields({
               <label
                 key={am}
                 className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${
-                  on ? "border-gp-green-dark bg-gp-green/10 text-gp-green-dark" : "border-black/15 dark:border-white/20"
+                  on ? "border-gp-green-dark bg-gp-green/10 text-gp-green-dark dark:text-gp-green" : "border-black/15 dark:border-white/20"
                 }`}
               >
                 <input

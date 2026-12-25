@@ -93,7 +93,11 @@ function PhotoGallery({ station, scrollerRef }: { station: StationView; scroller
     <div className="relative h-64 overflow-hidden bg-gp-forest sm:h-80 md:rounded-b-3xl">
       <div
         ref={scrollerRef}
-        className="flex h-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        // Several photos: a swipeable strip that the keyboard can scroll too (arrow keys once focused).
+        // One photo or the illustration: nothing to scroll, so no stop for the keyboard either.
+        {...(photos.length > 1 ? { tabIndex: 0, role: "region", "aria-label": format(t.stationLook.gallery, { station: station.name }) } : {})}
+        // The parent clips overflow: the focus ring is drawn inside the strip so it stays visible.
+        className={`flex h-full snap-x snap-mandatory focus-visible:outline-offset-[-3px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${photos.length > 1 ? "overflow-x-auto" : "overflow-hidden"}`}
         onScroll={(e) => {
           const el = e.currentTarget;
           setIndex(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
@@ -520,7 +524,7 @@ export function StationDetail({ station, distance, onChanged }: Props) {
               <p className="flex items-center gap-2 text-sm">
                 <span
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                    evChargers.length > 0 ? "bg-gp-info/15 text-gp-info" : "bg-zinc-500/10 text-gp-muted"
+                    evChargers.length > 0 ? "bg-gp-info/15 text-gp-info dark:text-blue-300" : "bg-zinc-500/10 text-gp-muted"
                   }`}
                 >
                   <CarIcon size={17} />
@@ -625,7 +629,7 @@ export function StationDetail({ station, distance, onChanged }: Props) {
 
       </div>
 
-      <div className="sticky bottom-0 z-10 border-t border-gp-border bg-gp-surface/95 px-4 pb-3 pt-3 backdrop-blur dark:border-white/10">
+      <div className="gp-above-tabs sticky bottom-0 z-10 border-t border-gp-border bg-gp-surface/95 px-4 pb-3 pt-3 backdrop-blur dark:border-white/10">
         {message && (
           <p
             role="status"

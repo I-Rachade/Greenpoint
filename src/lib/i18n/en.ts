@@ -3542,6 +3542,14 @@ export const en: Dictionary = {
     dismiss: "Dismiss",
     offline: "No connection. What you see may be out of date.",
     loadFailed: "Could not load. Check your connection.",
+    mapOffline: "Map background unavailable. Stations are still shown.",
+    serverError: "Server error. Try again in a moment. If it keeps happening, give support this reference: {ref}",
+    notFound: {
+      title: "Page not found",
+      text: "This page does not exist or has moved. The stations are still here.",
+      home: "Back to home",
+      stations: "See the stations",
+    },
     tabs: {
       share: "Share",
       map: "Map",
@@ -3742,6 +3750,7 @@ export const en: Dictionary = {
     share: "Share",
     linkCopied: "Link copied",
     photo: "Photo {n} of {total}",
+    gallery: "Photos of {station}",
     morePhotos: "More photos",
     illustration: "Illustration: no photo of this station yet",
     available: "Available now",

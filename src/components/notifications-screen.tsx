@@ -11,7 +11,7 @@ import { useAlerts } from "./use-alerts";
 
 const TONES: Record<AlertTone, string> = {
   success: "bg-gp-green/15 text-gp-green-dark dark:text-gp-green",
-  info: "bg-gp-info/15 text-gp-info",
+  info: "bg-gp-info/15 text-gp-info dark:text-blue-300",
   warning: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
   muted: "bg-gp-border/70 text-gp-muted dark:bg-white/10 dark:text-zinc-400",
 };
@@ -86,7 +86,7 @@ export function NotificationsScreen() {
 function Empty({ text, children }: { text: string; children?: React.ReactNode }) {
   return (
     <div className="mt-10 flex flex-col items-center gap-3 text-center">
-      <span className="flex h-20 w-20 items-center justify-center rounded-full bg-gp-green/15 text-gp-green-dark">
+      <span className="flex h-20 w-20 items-center justify-center rounded-full bg-gp-green/15 text-gp-green-dark dark:text-gp-green">
         <BellIcon size={36} />
       </span>
       <p className="max-w-xs text-sm text-gp-muted">{text}</p>

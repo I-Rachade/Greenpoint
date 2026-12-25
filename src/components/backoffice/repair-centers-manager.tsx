@@ -85,7 +85,7 @@ export function RepairCentersManager() {
       </div>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">{b.intro}</p>
       {message && (
-        <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-gp-green-dark" : "text-red-600"}`}>
+        <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-gp-green-dark dark:text-gp-green" : "text-red-600"}`}>
           {message.text}
         </p>
       )}
@@ -117,7 +117,7 @@ export function RepairCentersManager() {
                       setMessage(null);
                       setEditing(r.id);
                     }}
-                    className="text-gp-green-dark hover:underline"
+                    className="text-gp-green-dark dark:text-gp-green hover:underline"
                   >
                     {b.edit}
                   </button>

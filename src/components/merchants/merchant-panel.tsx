@@ -110,7 +110,7 @@ function MerchantHome() {
       {view.isOwner && (
         <aside className="hidden w-60 shrink-0 flex-col gap-1 overflow-y-auto bg-gp-forest px-3 py-5 text-white/80 lg:flex dark:border-r dark:border-white/10 dark:bg-black/30">
           <div className="truncate px-3 pb-3 text-sm font-semibold text-white">{shop.name}</div>
-          <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/45">{m.title}</div>
+          <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/60">{m.title}</div>
           <div role="tablist" aria-label={m.title} aria-orientation="vertical" className="space-y-0.5 text-sm">
             {tabs.map((k) => {
               const Icon = TAB_ICON[k];

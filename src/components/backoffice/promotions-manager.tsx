@@ -98,7 +98,7 @@ export function PromotionsManager() {
       </div>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">{b.intro}</p>
       {message && (
-        <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-gp-green-dark" : "text-red-600"}`}>
+        <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-gp-green-dark dark:text-gp-green" : "text-red-600"}`}>
           {message.text}
         </p>
       )}
@@ -154,7 +154,7 @@ export function PromotionsManager() {
                     setMessage(null);
                     setEditing({ id: p.id, input: p });
                   }}
-                  className="text-sm text-gp-green-dark hover:underline"
+                  className="text-sm text-gp-green-dark dark:text-gp-green hover:underline"
                 >
                   {b.edit}
                 </button>

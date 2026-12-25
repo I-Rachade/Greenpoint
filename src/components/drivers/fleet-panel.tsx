@@ -73,7 +73,7 @@ function DriverCard({ d, stations, canRemove }: { d: FleetDriver; stations: Stat
         <span className="font-semibold">{d.fullName}</span>
         <Badge tone={DRIVER_TONE[d.status]}>{f.driverStatus[d.status]}</Badge>
         {d.phone && (
-          <a href={`tel:${d.phone}`} className="text-gp-green-dark underline">
+          <a href={`tel:${d.phone}`} className="text-gp-green-dark dark:text-gp-green underline">
             {d.phone}
           </a>
         )}

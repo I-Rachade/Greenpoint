@@ -73,6 +73,8 @@ export function useErrorMessage() {
   const { t } = useI18n();
   return (err: unknown) => {
     if (!(err instanceof BackendError)) return t.errors.unknown;
+    // The server failed unexpectedly and logged it: give the reference to quote.
+    if (err.code === "unknown" && err.requestId) return format(t.ui.serverError, { ref: err.requestId });
     // A lock or a request limit that says how long it lasts: say so instead of a fixed time.
     if (err.retryAfter && (err.code === "pin_locked" || err.code === "code_locked" || err.code === "rate_limited")) {
       const n = Math.max(1, Math.ceil(err.retryAfter / 60));

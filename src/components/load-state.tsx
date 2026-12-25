@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { BackendError } from "@/lib/backend";
 import { useErrorMessage } from "@/lib/hooks";
 import { useI18n } from "./i18n-provider";
@@ -9,13 +10,19 @@ import { Button } from "./ui";
 function useFailureText(fallback: "loadFailed" | "offline") {
   const { t } = useI18n();
   const errorMessage = useErrorMessage();
-  return (error: unknown) => (error instanceof BackendError && error.code !== "unknown" ? errorMessage(error) : t.ui[fallback]);
+  return (error: unknown) =>
+    error instanceof BackendError && (error.code !== "unknown" || error.requestId) ? errorMessage(error) : t.ui[fallback];
 }
 
 /** Shown instead of "Loading…" when nothing could be loaded: what went wrong and a "Retry" button. */
 export function LoadFailed({ error, onRetry, className = "" }: { error: unknown; onRetry: () => void; className?: string }) {
   const { t } = useI18n();
   const text = useFailureText("loadFailed")(error);
+  // A bug in the app also lands here, shown as "check your connection": keep it in the console
+  // (and the phone's logs) so it can be told apart from a real network failure.
+  useEffect(() => {
+    if (!(error instanceof BackendError)) console.error("load failed", error);
+  }, [error]);
   return (
     <div role="alert" className={`flex flex-col items-center gap-3 p-6 text-center ${className}`}>
       <p className="text-sm text-gp-muted">{text}</p>

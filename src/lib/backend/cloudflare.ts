@@ -12,6 +12,7 @@ import type {
   ShareVehicleStatus,
   StationShare,
 } from "@shared/share";
+import { withReadRetry } from "./read-retry";
 import type { Incident, IncidentInput } from "@shared/incidents";
 import type { BatteryDetail, BatteryFilter, BatteryList, BatteryLookup, BatteryStatusInput, RegisterBatteriesInput, RegisterBatteriesResult } from "@shared/batteries";
 import type { BatteryType, BatteryTypeInput } from "@shared/battery-types";
@@ -354,7 +355,10 @@ export class CloudflareBackend implements Backend {
     const ctrl = method === "GET" && typeof AbortController !== "undefined" ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), READ_TIMEOUT_MS) : null;
     try {
-      res = await fetch(`${this.apiBase}${path}`, { method, headers, body: payload, signal: ctrl?.signal });
+      const attempt = () => fetch(`${this.apiBase}${path}`, { method, headers, body: payload, signal: ctrl?.signal });
+      // Reads get one quiet second try on a dropped request (src/lib/backend/read-retry.ts).
+      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+      res = method === "GET" ? await withReadRetry(attempt, offline ? { delays: [] } : {}) : await attempt();
     } catch {
       reportReached(false);
       // Without network the station screens show what they showed last (src/lib/offline/kept.ts).
@@ -365,12 +369,13 @@ export class CloudflareBackend implements Backend {
       if (timer) clearTimeout(timer);
     }
     reportReached(true);
-    const data = (await res.json().catch(() => null)) as T & { error?: string; retryAfter?: number };
+    const data = (await res.json().catch(() => null)) as T & { error?: string; retryAfter?: number; requestId?: unknown };
     if (!res.ok) {
       const code = KNOWN_CODES.find((c) => c === data?.error) ?? "unknown";
       if (code === "not_authenticated" && token) this.dropSession();
       const wait = Number(data?.retryAfter ?? res.headers.get("Retry-After")) || undefined;
-      throw new BackendError(code, data?.error, wait);
+      const requestId = typeof data?.requestId === "string" ? data.requestId.slice(0, 40) : undefined;
+      throw new BackendError(code, data?.error, wait, requestId);
     }
     if (method === "GET" && isKeptPath(path)) keepAnswer(path, data);
     return data;

@@ -3164,21 +3164,69 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if (partnerApi) return await handlePartnerApi(request, env);
     // Speed measured on people's phones, anonymous (worker/vitals.ts).
     if (url.pathname === "/api/vitals" && request.method === "POST") return await receiveVitals(request, env);
+    // For uptime monitors: answers 200 while the Worker and the database both respond.
+    if (url.pathname === "/api/health" && (request.method === "GET" || request.method === "HEAD")) return await health(env);
+    /** Methods of routes whose path matched, for a 405 instead of a 404 when none had the method. */
+    const allowed = new Set<string>();
     for (const route of ROUTES) {
       const [method, pattern, handler] = route;
       const m = pattern.exec(url.pathname);
       if (!m) continue;
-      if (request.method !== method) continue;
+      if (request.method !== method) {
+        allowed.add(method);
+        continue;
+      }
       if (!OPEN.has(route)) await limitByUser(env, request, await c.requireUser());
       if (request.method !== "GET") await readOnlyGuard(c, url.pathname);
       const result = await handler(c, m.slice(1));
       if (c.stationAction && request.method !== "GET") await logStationAction(c, request.method, url.pathname);
       return json(result ?? null);
     }
+    if (allowed.size > 0) {
+      // A GET route also answers the question "does it exist" for HEAD (RFC 9110).
+      if (allowed.has("GET")) allowed.add("HEAD");
+      const response = json({ error: "method_not_allowed" }, 405);
+      response.headers.set("Allow", [...allowed].join(", "));
+      return response;
+    }
     return json({ error: "not_found" }, 404);
   } catch (err) {
     if (err instanceof ApiError) return errorResponse(err);
-    console.error(err);
-    return json({ error: "unknown" }, 500);
+    // One line per failure with what was asked, so the Worker logs say where to look. The same id
+    // is in the body and in X-Request-Id, so it can be found from the browser or the app.
+    const id = requestId(request);
+    console.error(
+      JSON.stringify({
+        msg: "unhandled error",
+        requestId: id,
+        method: request.method,
+        path: url.pathname,
+        error: err instanceof Error ? `${err.name}: ${err.message}` : String(err),
+        stack: err instanceof Error ? err.stack?.split("\n").slice(0, 6).join("\n") : undefined,
+      }),
+    );
+    const response = json({ error: "unknown", requestId: id }, 500);
+    response.headers.set("X-Request-Id", id);
+    return response;
+  }
+}
+
+/** Cloudflare's own id for the request (the "Ray ID" in its dashboard), or a short random one. */
+export function requestId(request: Request): string {
+  return request.headers.get("cf-ray") ?? crypto.randomUUID().slice(0, 8);
+}
+
+/**
+ * GET /api/health: the Worker answers and the database can be read. Says nothing else about the
+ * app. Handled before ROUTES on purpose: it is open to anyone (still limited per address by
+ * limitByIp) and reads no account, so it has no place in the role matrix (worker/role-matrix.test.ts).
+ */
+async function health(env: Env): Promise<Response> {
+  try {
+    await env.DB.prepare("SELECT 1").first();
+    return json({ ok: true, db: "ok" });
+  } catch (err) {
+    console.error(JSON.stringify({ msg: "health check failed", error: String(err) }));
+    return json({ ok: false, db: "down" }, 503);
   }
 }

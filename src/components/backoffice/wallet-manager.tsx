@@ -101,7 +101,7 @@ export function WalletManager() {
       <section className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="font-semibold">{b.ledger}</h2>
-          <select className={field} value={type} onChange={(e) => setType(e.target.value)}>
+          <select aria-label={b.ledger} className={field} value={type} onChange={(e) => setType(e.target.value)}>
             <option value="">{b.all}</option>
             <option value="transfer">{t.wallet.types.transfer}</option>
             <option value="admin_adjust">{t.wallet.types.admin_adjust}</option>

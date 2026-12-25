@@ -8847,6 +8847,8 @@ export class DemoBackend implements Backend {
 
   /** A running demo charge gains energy with time; the price follows. */
   private chargeView(c: DemoCharge, now = Date.now()): ChargeSession {
+    // The person and payer fields stay in the demo state; the view leaves them out.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { userId: _userId, pointId: _pointId, startedBy: _startedBy, partnerId: _partnerId, paidBy: _paidBy, ...rest } = c;
     const view: ChargeSession = c.userId && c.startedBy === c.userId ? { ...rest, selfStarted: true } : rest;
     if (c.status !== "charging") return view;

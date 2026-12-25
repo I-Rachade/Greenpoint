@@ -244,7 +244,7 @@ export function ParcelsManager() {
       <section className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-lg font-semibold">{t.parcels.admin.listTitle}</h2>
-          <select className={field} value={status} onChange={(e) => setStatus(e.target.value as ParcelStatus | "")}>
+          <select aria-label={t.parcels.admin.listTitle} className={field} value={status} onChange={(e) => setStatus(e.target.value as ParcelStatus | "")}>
             <option value="">{t.parcels.admin.allStatuses}</option>
             {STATUSES.map((s) => (
               <option key={s} value={s}>

@@ -41,8 +41,10 @@ export function useWorkStation() {
   return { stations: data, station, error, reload, setActive };
 }
 
-export function RoleBadge({ role }: { role: StationRole }) {
+export function RoleBadge({ role, onDark = false }: { role: StationRole; onDark?: boolean }) {
   const { t } = useI18n();
+  // On the dark green header the coloured tones fall far under WCAG AA (grey on green: 2.3 : 1).
+  if (onDark) return <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold text-white">{t.work.roles[role]}</span>;
   return <Badge tone={role === "admin" ? "blue" : role === "owner" ? "amber" : "neutral"}>{t.work.roles[role]}</Badge>;
 }
 
@@ -136,7 +138,7 @@ export function WorkShell({
               {title && <h1 className="truncate font-heading text-xl font-semibold leading-tight">{title}</h1>}
               <p className="flex min-w-0 items-center gap-2 text-sm text-white/75">
                 <span className="truncate">{station.name}</span>
-                <RoleBadge role={role} />
+                <RoleBadge role={role} onDark />
               </p>
             </div>
             {stations.length > 1 && (

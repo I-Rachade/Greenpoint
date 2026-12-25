@@ -16,7 +16,6 @@ const CUSTOMER: Profile = { id: "customer-1", phone: "+22896123456", fullName: n
 const OTHER: Profile = { id: "customer-2", phone: "+22890123456", fullName: null, role: "customer" };
 // Only admins pay against the simulated provider (mobilePaymentOffered): the simulation's tests run as them.
 const TESTER: Profile = { ...CUSTOMER, role: "admin" };
-const OTHER_TESTER: Profile = { ...OTHER, role: "admin" };
 
 function setup(settings: Partial<Env> = {}) {
   const { db, d1 } = fakeD1();

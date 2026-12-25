@@ -186,6 +186,7 @@ export function StationFinder() {
           position={position}
           selectedId={selectedId}
           onSelect={setSelectedId}
+          noticeTop={active ? 56 : 8}
         />
         {active && (
           <Link
