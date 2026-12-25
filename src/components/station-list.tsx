@@ -66,7 +66,7 @@ export function StationList({ favoritesOnly = false }: { favoritesOnly?: boolean
   ];
 
   return (
-    <div className="mx-auto w-full max-w-2xl flex-1 overflow-y-auto px-4 pb-6 pt-4">
+    <div className="mx-auto w-full max-w-2xl flex-1 overflow-y-auto px-4 pb-6 pt-4 xl:max-w-5xl">
       <PageTitle title={favoritesOnly ? t.ui.favorites.title : t.ui.stations.title} />
 
       <label className="flex items-center gap-2 rounded-full border border-gp-border bg-gp-surface px-4 py-2.5 shadow-sm focus-within:border-gp-green-dark dark:border-white/15">
@@ -142,14 +142,15 @@ export function StationList({ favoritesOnly = false }: { favoritesOnly?: boolean
         ))}
 
       {stations === null && !error && (
-        <div className="mt-2 space-y-3">
+        <div className="mt-2 grid grid-cols-1 gap-3 xl:grid-cols-2">
           {Array.from({ length: 4 }, (_, i) => (
             <SkeletonCard key={i} className="h-36 rounded-3xl" />
           ))}
         </div>
       )}
 
-      <ul className="mt-2 space-y-3">
+      {/* Two columns on wide screens: a single narrow column left most of a computer screen empty. */}
+      <ul className="mt-2 grid grid-cols-1 gap-3 xl:grid-cols-2">
         {visible.map(({ station, distance }) => (
           <li key={station.id}>
             <StationCard station={station} distance={distance} nearest={nearestId === station.id} />

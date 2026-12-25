@@ -15,12 +15,12 @@
 
   /* Status colours: the same in light and dark. */
   --gp-green: #1db954;
-  --gp-green-dark: #12823b;
+  --gp-green-dark: #0f7534;
   --gp-forest: #0b3b2e;
   --gp-yellow: #ffc93c;
   --gp-low: #f59e0b;
   --gp-closed: #d93b3b;
-  --gp-info: #2f80ed;
+  --gp-info: #1b63c2;
   --gp-full: #5b6b63;
   --gp-unknown: #d4d4d8;
 
@@ -82,6 +82,11 @@
 @media (max-width: 767px) {
   body.has-tabs main {
     padding-bottom: calc(64px + var(--gp-safe-bottom));
+  }
+  /* The scan button rises 28px above the tab bar (bottom-nav.tsx): action bars docked on the
+     tabs leave that much room below their buttons so it never covers one. */
+  body.has-scan .gp-above-tabs {
+    padding-bottom: calc(0.75rem + 28px);
   }
 }
 

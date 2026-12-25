@@ -177,6 +177,7 @@ export function NearbyMap() {
           onRouteKind={setRoad}
           controls={false}
           padding={{ top: 150, bottom: 250, left: 50, right: 50 }}
+          noticeTop={120}
         />
       </div>
 

@@ -142,11 +142,12 @@ export function StationCard({
   return (
     <div
       className={`relative rounded-3xl border border-gp-border bg-gp-surface p-3 shadow-sm transition-shadow hover:shadow-md dark:border-white/10 ${
-        unattended ? "opacity-60 grayscale" : ""
+        // Greyed out, but the words stay readable (WCAG AA): only the photo is dimmed.
+        unattended ? "grayscale" : ""
       }`}
     >
       <div className="flex gap-3">
-        <div className="relative h-24 w-28 shrink-0 overflow-hidden rounded-2xl bg-gp-green/10 sm:w-32">
+        <div className={`relative h-24 w-28 shrink-0 overflow-hidden rounded-2xl bg-gp-green/10 sm:w-32 ${unattended ? "opacity-60" : ""}`}>
           <StationPhoto station={station} className="h-full w-full" />
           {chargesEvs(station) && (
             <span

@@ -36,9 +36,16 @@ export function BottomNav() {
   const customer = !staff && !driver && !fleet && !merchant && !viewer;
   const hidden = (STATIONS_APP && !profile) || (staff ? STAFF_HIDDEN_PREFIXES : HIDDEN_PREFIXES).some((p) => pathname.startsWith(p));
 
+  // The scanner page (src/components/scan-hub.tsx: scan a socket or show my QR code): a raised round button in the exact middle of
+  // the bar, on every page; the tabs split left and right of it. Customers and station staff get it (staff scan
+  // the customer's code there); drivers, fleets and merchants don't.
+  const scan = customer || staff;
+
   useEffect(() => {
     document.body.classList.toggle("has-tabs", !hidden);
-  }, [hidden]);
+    // Bars that sit right above the tabs (globals.css .gp-above-tabs) keep clear of the raised button.
+    document.body.classList.toggle("has-scan", !hidden && scan);
+  }, [hidden, scan]);
 
   if (hidden) return null;
 
@@ -84,10 +91,6 @@ export function BottomNav() {
     },
   ].filter((tab) => tab.show);
 
-  // The scanner page (src/components/scan-hub.tsx: scan a socket or show my QR code): a raised round button in the exact middle of
-  // the bar, on every page; the tabs split left and right of it. Customers and station staff get it (staff scan
-  // the customer's code there); drivers, fleets and merchants don't.
-  const scan = customer || staff;
   const split = scan ? Math.ceil(tabs.length / 2) : tabs.length;
 
   const renderTabs = (list: typeof tabs) =>

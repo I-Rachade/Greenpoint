@@ -1,6 +1,6 @@
 import { pruneIpRequests } from "./ip-limits";
 import { pruneSecurityEvents } from "./security-log";
-import { handleApi } from "./api";
+import { handleApi, requestId } from "./api";
 import { withBackground } from "./background";
 import { dropHot } from "./hot-cache";
 import { pruneVitals } from "./vitals";
@@ -64,6 +64,7 @@ export default {
 
     const cors = corsHeaders(request);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    const started = Date.now();
     // Notices and e-mails of this request go out after the answer (worker/background.ts).
     const response = await withBackground((work) => ctx.waitUntil(work), () => handleApi(request, env));
     // A change may touch what the station list shows: its short copy is dropped (worker/hot-cache.ts).
@@ -72,6 +73,9 @@ export default {
     // Tell partners right away instead of waiting for the next minute (worker/partners.ts).
     if (request.method !== "GET" && PARCEL_CHANGE.test(url.pathname)) ctx.waitUntil(runPartnerEvents(env));
     for (const [key, value] of Object.entries(cors)) response.headers.set(key, value);
+    // How long the Worker took (visible in the browser's network tab) and the id its logs use.
+    response.headers.set("Server-Timing", `app;dur=${Date.now() - started}`);
+    if (!response.headers.has("X-Request-Id")) response.headers.set("X-Request-Id", requestId(request));
     return response;
   },
   /**

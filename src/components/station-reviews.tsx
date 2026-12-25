@@ -25,7 +25,7 @@ function Avatar({ name }: { name: string }) {
     .slice(0, 2)
     .toUpperCase();
   const hue = [...name].reduce((n, c) => n + c.charCodeAt(0), 0) % 4;
-  const colors = ["bg-gp-green/20 text-gp-green-dark", "bg-gp-yellow/30 text-gp-forest", "bg-gp-info/15 text-gp-info", "bg-gp-closed/15 text-gp-closed"];
+  const colors = ["bg-gp-green/20 text-gp-green-dark", "bg-gp-yellow/30 text-gp-forest", "bg-gp-info/15 text-gp-info dark:text-blue-300", "bg-gp-closed/15 text-gp-closed"];
   return (
     <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${colors[hue]}`} aria-hidden>
       {initials}

@@ -21,6 +21,19 @@ if (typeof window !== "undefined") setWorkerUrl(new URL("/maplibre-gl-worker.mjs
 // Free vector tiles from OpenStreetMap data, no API key, commercial use allowed.
 export const MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 
+/**
+ * Drawn instead when the tiles cannot be reached (weak or no network): a plain background, so the
+ * station markers, the rider's dot and the route still show on something calmer than a grey box.
+ */
+function offlineStyle() {
+  const dark = document.documentElement.classList.contains("dark");
+  return {
+    version: 8 as const,
+    sources: {},
+    layers: [{ id: "offline-background", type: "background" as const, paint: { "background-color": dark ? "#0d2c23" : "#e8eee9" } }],
+  };
+}
+
 interface Props {
   stations: StationView[];
   /** Repair workshops away from stations: a wrench marker with a small card, no selection. */
@@ -32,6 +45,8 @@ interface Props {
   onSelect: (id: string) => void;
   /** A small label above some markers, e.g. their distance (full-screen map, mockup A2). */
   labels?: Record<string, string>;
+  /** Distance in px from the top for the "map unavailable" notice, below controls laid over the map. */
+  noticeTop?: number;
   /** Zoom buttons; off where other controls sit in that corner. */
   controls?: boolean;
   /** Draw the way by road from the user to the selected station (a straight dashed line while none is known) and keep both in view. */
@@ -220,6 +235,7 @@ function MapView({
   controls = true,
   others,
   fit = false,
+  noticeTop = 8,
   onContextLost,
   onContextRestored,
 }: Props & { onContextLost: () => void; onContextRestored: () => void }) {
@@ -230,6 +246,12 @@ function MapView({
   const userMarkerRef = useRef<Marker | null>(null);
   const onSelectRef = useRef(onSelect);
   const reduced = useReducedMotion();
+  /** The tiles could not be reached: the plain offlineStyle() is drawn and a notice offers to retry. */
+  const [offline, setOffline] = useState(false);
+  const offlineRef = useRef(false);
+  const retryRef = useRef<() => void>(() => {});
+  /** Counts style swaps (offline and back): the route line is drawn again on the new style. */
+  const [styleGen, setStyleGen] = useState(0);
 
   useEffect(() => {
     onSelectRef.current = onSelect;
@@ -250,8 +272,35 @@ function MapView({
     if (fit) map.once("load", () => containerRef.current?.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show"));
     map.on("webglcontextlost", onContextLost);
     map.on("webglcontextrestored", onContextRestored);
+    // The style itself could not be fetched (tile errors once it is loaded are left to MapLibre):
+    // fall back to the plain style, say so, and try the real one again once the phone is back online.
+    // "style.load" marks the style document as arrived; an error before it means it never came.
+    let styleArrived = false;
+    map.on("style.load", () => {
+      styleArrived = true;
+    });
+    const swapStyle = (style: ReturnType<typeof offlineStyle> | string) => {
+      styleArrived = false;
+      map.setStyle(style);
+      map.once("style.load", () => setStyleGen((g) => g + 1));
+    };
+    map.on("error", () => {
+      if (offlineRef.current || styleArrived) return;
+      offlineRef.current = true;
+      swapStyle(offlineStyle());
+      setOffline(true);
+    });
+    const retry = () => {
+      if (!offlineRef.current) return;
+      offlineRef.current = false;
+      setOffline(false);
+      swapStyle(MAP_STYLE);
+    };
+    retryRef.current = retry;
+    window.addEventListener("online", retry);
     mapRef.current = map;
     return () => {
+      window.removeEventListener("online", retry);
       map.remove();
       mapRef.current = null;
     };
@@ -349,7 +398,7 @@ function MapView({
     return () => {
       map.off("load", draw);
     };
-  }, [route, position, selectedId, stations, roadLine]);
+  }, [route, position, selectedId, stations, roadLine, styleGen]);
 
   // Workshop markers: grey with a wrench, below the stations; a tap opens their card.
   const workshopMarkersRef = useRef<Marker[]>([]);
@@ -621,5 +670,23 @@ function MapView({
     }
   }, [position, reduced, route, fit]);
 
-  return <div ref={containerRef} className="h-full w-full" />;
+  return (
+    <div className="relative h-full w-full">
+      <div ref={containerRef} className="h-full w-full" />
+      {offline && (
+        <div role="status" className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-3" style={{ top: noticeTop }}>
+          <p className="pointer-events-auto flex max-w-sm items-center gap-2 rounded-full bg-gp-surface/95 py-1 pl-3 pr-1 text-xs text-gp-muted shadow-md dark:text-zinc-300">
+            <span className="min-w-0 flex-1">{t.ui.mapOffline}</span>
+            <button
+              type="button"
+              onClick={() => retryRef.current()}
+              className="min-h-8 shrink-0 rounded-full bg-gp-green-dark px-3 font-semibold text-white"
+            >
+              {t.ui.retry}
+            </button>
+          </p>
+        </div>
+      )}
+    </div>
+  );
 }

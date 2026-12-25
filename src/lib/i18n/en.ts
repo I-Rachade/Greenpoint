@@ -3542,6 +3542,13 @@ export const en: Dictionary = {
     dismiss: "Dismiss",
     offline: "No connection. What you see may be out of date.",
     loadFailed: "Could not load. Check your connection.",
+    mapOffline: "Map background unavailable. Stations are still shown.",
+    notFound: {
+      title: "Page not found",
+      text: "This page does not exist or has moved. The stations are still here.",
+      home: "Back to home",
+      stations: "See the stations",
+    },
     tabs: {
       share: "Share",
       map: "Map",

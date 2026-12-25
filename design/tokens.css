@@ -6,7 +6,7 @@
   --font-body: Inter, 'Segoe UI', Roboto, sans-serif;
 
   --gp-green: #1DB954;        /* Hauptfarbe, Buttons, Pins */
-  --gp-green-dark: #12823B;   /* Links, grüner Text, Buttons mit weißer Schrift */
+  --gp-green-dark: #0F7534;   /* Links, grüner Text, Buttons mit weißer Schrift */
   --gp-forest: #0B3B2E;       /* Text, Kopfzeile, Icons */
   --gp-yellow: #FFC93C;       /* Blitz, Treueprogramm greenpoint */
 
@@ -19,7 +19,7 @@
   --gp-available: #1DB954;
   --gp-low: #F59E0B;
   --gp-closed: #D93B3B;
-  --gp-info: #2F80ED;
+  --gp-info: #1B63C2;
 
   /* Schrift auf Farbflächen */
   --gp-on-green: #0B3B2E;     /* nie Weiß auf --gp-green */

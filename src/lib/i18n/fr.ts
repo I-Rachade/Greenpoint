@@ -3542,6 +3542,13 @@ export const fr = {
     dismiss: "Fermer",
     offline: "Pas de connexion. Les données affichées peuvent être anciennes.",
     loadFailed: "Chargement impossible. Vérifiez votre connexion.",
+    mapOffline: "Fond de carte indisponible. Les stations restent affichées.",
+    notFound: {
+      title: "Page introuvable",
+      text: "Cette page n'existe pas ou a été déplacée. Les stations sont toujours là.",
+      home: "Retour à l'accueil",
+      stations: "Voir les stations",
+    },
     tabs: {
       share: "Share",
       map: "Carte",
