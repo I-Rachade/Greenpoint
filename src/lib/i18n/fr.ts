@@ -3543,6 +3543,7 @@ export const fr = {
     offline: "Pas de connexion. Les données affichées peuvent être anciennes.",
     loadFailed: "Chargement impossible. Vérifiez votre connexion.",
     mapOffline: "Fond de carte indisponible. Les stations restent affichées.",
+    serverError: "Erreur du serveur. Réessayez dans un instant. Si cela continue, donnez cette référence au support : {ref}",
     notFound: {
       title: "Page introuvable",
       text: "Cette page n'existe pas ou a été déplacée. Les stations sont toujours là.",

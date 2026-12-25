@@ -3543,6 +3543,7 @@ export const en: Dictionary = {
     offline: "No connection. What you see may be out of date.",
     loadFailed: "Could not load. Check your connection.",
     mapOffline: "Map background unavailable. Stations are still shown.",
+    serverError: "Server error. Try again in a moment. If it keeps happening, give support this reference: {ref}",
     notFound: {
       title: "Page not found",
       text: "This page does not exist or has moved. The stations are still here.",

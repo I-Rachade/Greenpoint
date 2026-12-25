@@ -281,13 +281,26 @@ function MapView({
     });
     const swapStyle = (style: ReturnType<typeof offlineStyle> | string) => {
       styleArrived = false;
-      map.setStyle(style);
+      // A full reload (no diff), so retrying the same style fetches its tiles again.
+      map.setStyle(style, { diff: false });
       map.once("style.load", () => setStyleGen((g) => g + 1));
     };
     // Listening to "error" stops MapLibre printing it: print it here instead.
+    // The style may come from the browser's cache while the tiles themselves fail: the map stays
+    // empty. A tile error before any tile ever arrived shows the same notice (the style stays).
+    let tileArrived = false;
+    map.on("data", (e) => {
+      if ((e as { tile?: unknown }).tile) tileArrived = true;
+    });
     map.on("error", (e) => {
       console.error(e.error ?? e);
-      if (offlineRef.current || styleArrived) return;
+      if (offlineRef.current) return;
+      if (styleArrived) {
+        if (tileArrived || !(e as { tile?: unknown; sourceId?: unknown }).sourceId) return;
+        offlineRef.current = true;
+        setOffline(true);
+        return;
+      }
       offlineRef.current = true;
       swapStyle(offlineStyle());
       setOffline(true);
@@ -295,6 +308,7 @@ function MapView({
     const retry = () => {
       if (!offlineRef.current) return;
       offlineRef.current = false;
+      tileArrived = false;
       setOffline(false);
       swapStyle(MAP_STYLE);
     };

@@ -369,12 +369,13 @@ export class CloudflareBackend implements Backend {
       if (timer) clearTimeout(timer);
     }
     reportReached(true);
-    const data = (await res.json().catch(() => null)) as T & { error?: string; retryAfter?: number };
+    const data = (await res.json().catch(() => null)) as T & { error?: string; retryAfter?: number; requestId?: unknown };
     if (!res.ok) {
       const code = KNOWN_CODES.find((c) => c === data?.error) ?? "unknown";
       if (code === "not_authenticated" && token) this.dropSession();
       const wait = Number(data?.retryAfter ?? res.headers.get("Retry-After")) || undefined;
-      throw new BackendError(code, data?.error, wait);
+      const requestId = typeof data?.requestId === "string" ? data.requestId.slice(0, 40) : undefined;
+      throw new BackendError(code, data?.error, wait, requestId);
     }
     if (method === "GET" && isKeptPath(path)) keepAnswer(path, data);
     return data;

@@ -134,6 +134,8 @@ export class BackendError extends Error {
     message?: string,
     /** Seconds until a refused try may be made again (locks and request limits), when the server says. */
     public retryAfter?: number,
+    /** The id the server logged an unexpected failure under (worker/api.ts), for the person to quote. */
+    public requestId?: string,
   ) {
     super(message ?? code);
   }

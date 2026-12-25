@@ -38,6 +38,12 @@
   color-scheme: dark;
 }
 
+/* Tailwind's zinc-500 (#71717b) reads at 4.4 : 1 on the page background, under WCAG AA's 4.5:
+   one notch darker passes on both the background (4.9) and white cards (5.3). */
+@theme {
+  --color-zinc-500: #6b6b75;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -87,6 +93,10 @@
      tabs leave that much room below their buttons so it never covers one. */
   body.has-scan .gp-above-tabs {
     padding-bottom: calc(0.75rem + 28px);
+  }
+  /* Toasts sit above the raised scan button instead of over it. */
+  body.has-scan .gp-toast {
+    bottom: calc(104px + var(--gp-safe-bottom));
   }
 }
 

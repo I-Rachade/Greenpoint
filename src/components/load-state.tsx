@@ -10,7 +10,8 @@ import { Button } from "./ui";
 function useFailureText(fallback: "loadFailed" | "offline") {
   const { t } = useI18n();
   const errorMessage = useErrorMessage();
-  return (error: unknown) => (error instanceof BackendError && error.code !== "unknown" ? errorMessage(error) : t.ui[fallback]);
+  return (error: unknown) =>
+    error instanceof BackendError && (error.code !== "unknown" || error.requestId) ? errorMessage(error) : t.ui[fallback];
 }
 
 /** Shown instead of "Loading…" when nothing could be loaded: what went wrong and a "Retry" button. */
