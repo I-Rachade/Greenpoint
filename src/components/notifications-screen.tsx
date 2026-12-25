@@ -86,7 +86,7 @@ export function NotificationsScreen() {
 function Empty({ text, children }: { text: string; children?: React.ReactNode }) {
   return (
     <div className="mt-10 flex flex-col items-center gap-3 text-center">
-      <span className="flex h-20 w-20 items-center justify-center rounded-full bg-gp-green/15 text-gp-green-dark">
+      <span className="flex h-20 w-20 items-center justify-center rounded-full bg-gp-green/15 text-gp-green-dark dark:text-gp-green">
         <BellIcon size={36} />
       </span>
       <p className="max-w-xs text-sm text-gp-muted">{text}</p>

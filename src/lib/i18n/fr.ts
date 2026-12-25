@@ -3749,6 +3749,7 @@ export const fr = {
     share: "Partager",
     linkCopied: "Lien copié",
     photo: "Photo {n} sur {total}",
+    gallery: "Photos de {station}",
     morePhotos: "Plus de photos",
     illustration: "Illustration : pas encore de photo de cette station",
     available: "Disponible maintenant",

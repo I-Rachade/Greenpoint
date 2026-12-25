@@ -357,7 +357,8 @@ export class CloudflareBackend implements Backend {
     try {
       const attempt = () => fetch(`${this.apiBase}${path}`, { method, headers, body: payload, signal: ctrl?.signal });
       // Reads get one quiet second try on a dropped request (src/lib/backend/read-retry.ts).
-      res = method === "GET" ? await withReadRetry(attempt) : await attempt();
+      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+      res = method === "GET" ? await withReadRetry(attempt, offline ? { delays: [] } : {}) : await attempt();
     } catch {
       reportReached(false);
       // Without network the station screens show what they showed last (src/lib/offline/kept.ts).

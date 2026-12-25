@@ -3183,6 +3183,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       return json(result ?? null);
     }
     if (allowed.size > 0) {
+      // A GET route also answers the question "does it exist" for HEAD (RFC 9110).
+      if (allowed.has("GET")) allowed.add("HEAD");
       const response = json({ error: "method_not_allowed" }, 405);
       response.headers.set("Allow", [...allowed].join(", "));
       return response;
@@ -3190,8 +3192,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     return json({ error: "not_found" }, 404);
   } catch (err) {
     if (err instanceof ApiError) return errorResponse(err);
-    // One line per failure with what was asked, so the Worker logs say where to look; the id
-    // also goes to the app, so a person reporting the problem can quote it.
+    // One line per failure with what was asked, so the Worker logs say where to look. The same id
+    // is in the body and in X-Request-Id, so it can be found from the browser or the app.
     const id = requestId(request);
     console.error(
       JSON.stringify({
@@ -3203,7 +3205,9 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
         stack: err instanceof Error ? err.stack?.split("\n").slice(0, 6).join("\n") : undefined,
       }),
     );
-    return json({ error: "unknown", requestId: id }, 500);
+    const response = json({ error: "unknown", requestId: id }, 500);
+    response.headers.set("X-Request-Id", id);
+    return response;
   }
 }
 
@@ -3212,12 +3216,15 @@ export function requestId(request: Request): string {
   return request.headers.get("cf-ray") ?? crypto.randomUUID().slice(0, 8);
 }
 
-/** GET /api/health: the Worker answers and the database can be read. Says nothing else about the app. */
+/**
+ * GET /api/health: the Worker answers and the database can be read. Says nothing else about the
+ * app. Handled before ROUTES on purpose: it is open to anyone (still limited per address by
+ * limitByIp) and reads no account, so it has no place in the role matrix (worker/role-matrix.test.ts).
+ */
 async function health(env: Env): Promise<Response> {
-  const started = Date.now();
   try {
     await env.DB.prepare("SELECT 1").first();
-    return json({ ok: true, db: "ok", dbMs: Date.now() - started });
+    return json({ ok: true, db: "ok" });
   } catch (err) {
     console.error(JSON.stringify({ msg: "health check failed", error: String(err) }));
     return json({ ok: false, db: "down" }, 503);

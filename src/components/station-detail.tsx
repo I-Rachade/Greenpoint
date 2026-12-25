@@ -95,8 +95,9 @@ function PhotoGallery({ station, scrollerRef }: { station: StationView; scroller
         ref={scrollerRef}
         // Several photos: a swipeable strip that the keyboard can scroll too (arrow keys once focused).
         // One photo or the illustration: nothing to scroll, so no stop for the keyboard either.
-        {...(photos.length > 1 ? { tabIndex: 0, role: "region", "aria-label": station.name } : {})}
-        className={`flex h-full snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${photos.length > 1 ? "overflow-x-auto" : "overflow-hidden"}`}
+        {...(photos.length > 1 ? { tabIndex: 0, role: "region", "aria-label": format(t.stationLook.gallery, { station: station.name }) } : {})}
+        // The parent clips overflow: the focus ring is drawn inside the strip so it stays visible.
+        className={`flex h-full snap-x snap-mandatory focus-visible:outline-offset-[-3px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${photos.length > 1 ? "overflow-x-auto" : "overflow-hidden"}`}
         onScroll={(e) => {
           const el = e.currentTarget;
           setIndex(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));

@@ -69,12 +69,17 @@ export default {
     const response = await withBackground((work) => ctx.waitUntil(work), () => handleApi(request, env));
     // A change may touch what the station list shows: its short copy is dropped (worker/hot-cache.ts).
     // Dropped before answering, so the reload that follows the change reads fresh data.
-    if (request.method !== "GET" && url.pathname !== "/api/vitals") await dropHot();
+    // GET and HEAD read only (uptime monitors often ping /api/health with HEAD).
+    const reads = request.method === "GET" || request.method === "HEAD";
+    if (!reads && url.pathname !== "/api/vitals") await dropHot();
     // Tell partners right away instead of waiting for the next minute (worker/partners.ts).
-    if (request.method !== "GET" && PARCEL_CHANGE.test(url.pathname)) ctx.waitUntil(runPartnerEvents(env));
+    if (!reads && PARCEL_CHANGE.test(url.pathname)) ctx.waitUntil(runPartnerEvents(env));
     for (const [key, value] of Object.entries(cors)) response.headers.set(key, value);
-    // How long the Worker took (visible in the browser's network tab) and the id its logs use.
-    response.headers.set("Server-Timing", `app;dur=${Date.now() - started}`);
+    // How long the request waited on the database and other services (Workers' clock only moves
+    // on I/O), for reads only: on a sign-in or a code check the time would tell whether the
+    // account exists, which the answers themselves never say.
+    if (reads) response.headers.set("Server-Timing", `app;dur=${Date.now() - started}`);
+    // The id the Worker logs use; a 500 already carries the one its body names.
     if (!response.headers.has("X-Request-Id")) response.headers.set("X-Request-Id", requestId(request));
     return response;
   },

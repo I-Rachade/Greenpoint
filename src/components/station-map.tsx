@@ -284,7 +284,9 @@ function MapView({
       map.setStyle(style);
       map.once("style.load", () => setStyleGen((g) => g + 1));
     };
-    map.on("error", () => {
+    // Listening to "error" stops MapLibre printing it: print it here instead.
+    map.on("error", (e) => {
+      console.error(e.error ?? e);
       if (offlineRef.current || styleArrived) return;
       offlineRef.current = true;
       swapStyle(offlineStyle());
@@ -384,8 +386,8 @@ function MapView({
         map.addSource(ROUTE_SOURCE, { type: "geojson", data });
         const layout = { "line-cap": "round" as const, "line-join": "round" as const };
         map.addLayer({ id: `${ROUTE_SOURCE}-casing`, type: "line", source: ROUTE_SOURCE, layout, paint: { "line-color": "#FFFFFF", "line-width": 9 } });
-        map.addLayer({ id: `${ROUTE_SOURCE}-road`, type: "line", source: ROUTE_SOURCE, layout, paint: { "line-color": "#12823B", "line-width": 5 } });
-        map.addLayer({ id: ROUTE_SOURCE, type: "line", source: ROUTE_SOURCE, layout, paint: { "line-color": "#12823B", "line-width": 4, "line-dasharray": [1.5, 1.5] } });
+        map.addLayer({ id: `${ROUTE_SOURCE}-road`, type: "line", source: ROUTE_SOURCE, layout, paint: { "line-color": "#0F7534", "line-width": 5 } });
+        map.addLayer({ id: ROUTE_SOURCE, type: "line", source: ROUTE_SOURCE, layout, paint: { "line-color": "#0F7534", "line-width": 4, "line-dasharray": [1.5, 1.5] } });
       }
       show(`${ROUTE_SOURCE}-casing`, !!roadLine);
       show(`${ROUTE_SOURCE}-road`, !!roadLine);
@@ -393,7 +395,9 @@ function MapView({
     };
     // Once the line exists, update it straight away: the style reads as "not loaded" while a
     // source is busy, and "load" only fires once.
-    if (map.getSource(ROUTE_SOURCE) || map.isStyleLoaded()) draw();
+    // After a style swap (offline and back) this runs from that style's own "style.load": its
+    // document is in, so the line can be added although sprite and tiles are still loading.
+    if (map.getSource(ROUTE_SOURCE) || map.isStyleLoaded() || styleGen > 0) draw();
     else map.once("load", draw);
     return () => {
       map.off("load", draw);
@@ -673,8 +677,9 @@ function MapView({
   return (
     <div className="relative h-full w-full">
       <div ref={containerRef} className="h-full w-full" />
-      {offline && (
-        <div role="status" className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-3" style={{ top: noticeTop }}>
+      {/* The live region stays mounted so screen readers announce the notice when it appears. */}
+      <div role="status" className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-3" style={{ top: noticeTop }}>
+        {offline && (
           <p className="pointer-events-auto flex max-w-sm items-center gap-2 rounded-full bg-gp-surface/95 py-1 pl-3 pr-1 text-xs text-gp-muted shadow-md dark:text-zinc-300">
             <span className="min-w-0 flex-1">{t.ui.mapOffline}</span>
             <button
@@ -685,8 +690,8 @@ function MapView({
               {t.ui.retry}
             </button>
           </p>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

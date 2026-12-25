@@ -96,7 +96,7 @@ export function StationsBoard() {
                 <button
                   type="button"
                   onClick={() => toggle(s.id, s.name, !s.isActive)}
-                  className="whitespace-nowrap text-sm text-gp-green-dark hover:underline"
+                  className="whitespace-nowrap text-sm text-gp-green-dark dark:text-gp-green hover:underline"
                 >
                   {s.isActive ? b.deactivate : b.activate}
                 </button>

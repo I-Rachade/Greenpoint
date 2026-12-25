@@ -159,6 +159,7 @@ function Trip({ reservation: r, station, onChanged }: { reservation: Reservation
             route
             controls={false}
             padding={padding}
+            noticeTop={104}
           />
         </div>
 

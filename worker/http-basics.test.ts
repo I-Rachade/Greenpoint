@@ -13,7 +13,7 @@ describe("GET /api/health", () => {
   it("answers 200 while the database responds, without signing in", async () => {
     const res = await handleApi(get("/api/health"), env());
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true, db: "ok" });
+    expect(await res.json()).toEqual({ ok: true, db: "ok" });
   });
 
   it("answers 503 when the database does not", async () => {
@@ -47,8 +47,15 @@ describe("unknown routes and methods", () => {
   it("answers 405 with Allow when the path exists but not with that method", async () => {
     const res = await handleApi(get("/api/stations", { method: "PUT" }), env());
     expect(res.status).toBe(405);
-    expect(res.headers.get("Allow")).toContain("GET");
+    expect(res.headers.get("Allow")?.split(", ")).toEqual(expect.arrayContaining(["GET", "HEAD"]));
     expect(await res.json()).toEqual({ error: "method_not_allowed" });
+  });
+});
+
+describe("HEAD /api/health", () => {
+  it("answers like GET, for monitors that only ask HEAD", async () => {
+    const res = await handleApi(get("/api/health", { method: "HEAD" }), env());
+    expect(res.status).toBe(200);
   });
 });
 

@@ -145,7 +145,7 @@ export function EvChargersManager() {
       {features.lite && <p className="text-sm text-amber-700 dark:text-amber-300">{t.backoffice.lite.moduleHidden}</p>}
       {waiting > 0 && <p className="text-sm text-amber-700 dark:text-amber-400">{format(b.waiting, { n: waiting })}</p>}
       {message && (
-        <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-gp-green-dark" : "text-red-600"}`}>
+        <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-gp-green-dark dark:text-gp-green" : "text-red-600"}`}>
           {message.text}
         </p>
       )}
@@ -230,7 +230,7 @@ export function EvChargersManager() {
                       setMessage(null);
                       setEditing(c.id);
                     }}
-                    className="text-gp-green-dark hover:underline"
+                    className="text-gp-green-dark dark:text-gp-green hover:underline"
                   >
                     {b.edit}
                   </button>
@@ -307,7 +307,7 @@ function TestRow({
               disabled={busy}
               onClick={() => onSwitch(o, true)}
               title={b.hint}
-              className={`${button} border-gp-green-dark text-gp-green-dark`}
+              className={`${button} border-gp-green-dark text-gp-green-dark dark:text-gp-green`}
             >
               {b.start}
             </button>
@@ -355,7 +355,7 @@ function TestRow({
           {d.qrStart}
         </label>
         {o.qrStart && o.qrCode && (
-          <button type="button" onClick={() => setQrShown(!qrShown)} aria-expanded={qrShown} className="text-gp-green-dark hover:underline">
+          <button type="button" onClick={() => setQrShown(!qrShown)} aria-expanded={qrShown} className="text-gp-green-dark dark:text-gp-green hover:underline">
             {qrShown ? d.qrHide : d.qrShow}
           </button>
         )}

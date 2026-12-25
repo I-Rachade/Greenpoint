@@ -107,7 +107,7 @@ function PointSection({
   return (
     <section className={`space-y-2 rounded-lg border p-3 ${on ? "border-gp-green-dark/40 bg-gp-green/5" : "border-black/10 dark:border-white/10"}`}>
       <div className="flex items-start gap-2">
-        <span className="mt-0.5 text-gp-green-dark">{icon}</span>
+        <span className="mt-0.5 text-gp-green-dark dark:text-gp-green">{icon}</span>
         <div className="min-w-0 flex-1">
           <div className="font-medium">{title}</div>
           <p className="text-xs text-zinc-500">{hint}</p>
@@ -379,7 +379,7 @@ function StationForm({
               </ul>
             </div>
           )}
-          <Link href="/admin/devices" className="text-sm text-gp-green-dark hover:underline">
+          <Link href="/admin/devices" className="text-sm text-gp-green-dark dark:text-gp-green hover:underline">
             {p.manageSockets}
           </Link>
         </PointSection>
@@ -421,10 +421,10 @@ function StationForm({
         )}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-black/10 p-3 text-sm dark:border-white/10">
           <span className="flex items-center gap-2">
-            <CarIcon size={18} className="text-gp-green-dark" />
+            <CarIcon size={18} className="text-gp-green-dark dark:text-gp-green" />
             {format(p.evChargers, { n: evChargers })}
           </span>
-          <Link href="/admin/ev-chargers" className="text-gp-green-dark hover:underline">
+          <Link href="/admin/ev-chargers" className="text-gp-green-dark dark:text-gp-green hover:underline">
             {p.manageEvChargers}
           </Link>
         </div>
@@ -490,7 +490,7 @@ function StationForm({
 function PointBadges({ station, sockets }: { station: StationView; sockets: Device[] }) {
   const { t } = useI18n();
   const p = t.admin.points;
-  const pill = "inline-flex items-center gap-1 rounded-full bg-gp-green/10 px-2 py-0.5 text-xs text-gp-green-dark";
+  const pill = "inline-flex items-center gap-1 rounded-full bg-gp-green/10 px-2 py-0.5 text-xs text-gp-green-dark dark:text-gp-green";
   const outlets = sockets.reduce((n, d) => n + d.outlets, 0);
   return (
     <div className="mt-1 flex flex-wrap gap-1">
@@ -583,14 +583,14 @@ function BatteryTypesManager({
                   {bt.name}
                   <span className="text-xs text-zinc-500">{format(b.stations, { n: usage(bt.id) })}</span>
                   {bt.pricing === "energy" && bt.priceFullXof ? (
-                    <span className="text-xs font-medium text-gp-green-dark">{format(b.energyPrice, { price: `${bt.priceFullXof} F` })}</span>
+                    <span className="text-xs font-medium text-gp-green-dark dark:text-gp-green">{format(b.energyPrice, { price: `${bt.priceFullXof} F` })}</span>
                   ) : null}
-                  <button type="button" className="text-xs text-gp-green-dark hover:underline" onClick={() => setEditing(editing === bt.id ? null : bt.id)}>
+                  <button type="button" className="text-xs text-gp-green-dark dark:text-gp-green hover:underline" onClick={() => setEditing(editing === bt.id ? null : bt.id)}>
                     {b.edit}
                   </button>
                   <button
                     type="button"
-                    className="text-xs text-gp-green-dark hover:underline"
+                    className="text-xs text-gp-green-dark dark:text-gp-green hover:underline"
                     onClick={() => run(() => backend.saveBatteryType(bt.id, { brand: bt.brand, name: bt.name, isActive: !bt.isActive }))}
                   >
                     {bt.isActive ? b.deactivate : b.activate}
@@ -768,7 +768,7 @@ export function AdminStations() {
           </button>
         )}
       </div>
-      {message && <p className={`text-sm ${message.ok ? "text-gp-green-dark" : "text-red-600"}`}>{message.text}</p>}
+      {message && <p className={`text-sm ${message.ok ? "text-gp-green-dark dark:text-gp-green" : "text-red-600"}`}>{message.text}</p>}
       <BatteryTypesManager
         types={batteryTypes}
         usage={(id) => stations.filter((s) => (s.batteryTypes ?? []).some((bt) => bt.id === id)).length}
@@ -820,7 +820,7 @@ export function AdminStations() {
                 </div>
                 <PointBadges station={s} sockets={socketsOf(s.id)} />
               </div>
-              <button type="button" onClick={() => setEditing(s.id)} className="text-sm text-gp-green-dark hover:underline">
+              <button type="button" onClick={() => setEditing(s.id)} className="text-sm text-gp-green-dark dark:text-gp-green hover:underline">
                 {t.admin.edit}
               </button>
             </li>

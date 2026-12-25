@@ -34,6 +34,8 @@ export function corsHeaders(request: Request): Record<string, string> {
     "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Active-Station",
     "Access-Control-Max-Age": "86400",
+    // So the app (another origin inside Capacitor) can read the id a failure is logged under.
+    "Access-Control-Expose-Headers": "X-Request-Id",
     Vary: "Origin",
   };
 }

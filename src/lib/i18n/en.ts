@@ -3749,6 +3749,7 @@ export const en: Dictionary = {
     share: "Share",
     linkCopied: "Link copied",
     photo: "Photo {n} of {total}",
+    gallery: "Photos of {station}",
     morePhotos: "More photos",
     illustration: "Illustration: no photo of this station yet",
     available: "Available now",

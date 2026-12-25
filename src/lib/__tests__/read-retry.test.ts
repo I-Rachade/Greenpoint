@@ -41,6 +41,21 @@ describe("withReadRetry", () => {
     expect(attempt).toHaveBeenCalledTimes(1);
   });
 
+  it("frees the dropped gateway answer before trying again", async () => {
+    const first = new Response("busy", { status: 502 });
+    const cancel = vi.spyOn(first.body!, "cancel");
+    const attempt = vi.fn().mockResolvedValueOnce(first).mockResolvedValueOnce(ok());
+    expect((await withReadRetry(attempt, { wait: noWait })).status).toBe(200);
+    expect(cancel).toHaveBeenCalled();
+  });
+
+  it("does not try again without delays (the phone says it is offline)", async () => {
+    const err = new TypeError("Failed to fetch");
+    const attempt = vi.fn().mockRejectedValue(err);
+    await expect(withReadRetry(attempt, { delays: [], wait: noWait })).rejects.toBe(err);
+    expect(attempt).toHaveBeenCalledTimes(1);
+  });
+
   it("throws the network error when the second try fails too", async () => {
     const err = new TypeError("Failed to fetch");
     const attempt = vi.fn().mockRejectedValue(err);
